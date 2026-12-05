@@ -103,7 +103,9 @@ or the controls breaks `dev/play.mjs`, the script is what changes.
 - The game's own colours (`#A0522D`, `#D2B48C`, `#4488ff`) stay as they are unless he asks; the
   icon uses the Swift app's (`#87421f`, `#e0c299`, `#b3825c`, `#264db3`).
 - Run `gleam test` and `gleam format --check src test` before every commit.
-- Git on `main`; `origin` is the public <https://github.com/jonathanhuston/alquerque>. Pushing
+- Git on `main`; `origin` is the public <https://github.com/jonathanhuston/alquerque>, with
+  GitHub Pages on: every Markdown file pushed is also a page at
+  <https://jonathanhuston.github.io/alquerque/>. Pushing
   and publishing a release are Jonathan's call each time: prepare, then ask. Commit messages
   end with a `Co-Authored-By:` trailer.
 - The repository is public and MIT-licensed: no credentials, team identifier, certificate hash

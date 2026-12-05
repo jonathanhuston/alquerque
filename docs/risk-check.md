@@ -495,3 +495,19 @@ rewritten tree differs from its original by that file alone; the file on disk is
 (11,270 bytes). Every commit hash changed, which is why the hashes of this repository's own
 commits given above were replaced. A bundle of the history as it was is in `release/`, which
 git ignores.
+
+After the forced push of `main` and of the tag: the release is still published with its image;
+a fresh clone has 14 commits and none holds the file or its text; the source archive of
+`v0.1.0` has no such file. **GitHub still serves the old commits to anyone who asks for them
+by their old hash**, and its Activity page records the forced push with those hashes. They
+are no longer reachable from any branch or tag, but only GitHub's own clean-up, a request to
+GitHub Support, or deleting and recreating the repository removes them. The repository had no
+forks, stars or watchers at the time.
+
+### GitHub Pages
+
+Enabled at his word, built from `main` at `/` with the legacy build, as in his other
+repositories: <https://jonathanhuston.github.io/alquerque/>. The first build finished without
+error. The README is the front page; `docs/risk-check.md` (linked from it), `CLAUDE.md` and
+the spec are served as pages too, and the source files as they are. The handoff's address
+answers 404.
