@@ -10,7 +10,15 @@ The full game is the [Qirkat app](https://apps.apple.com/us/app/qirkat/id1552978
 
 **On a Mac**, download the disk image from the [latest release](https://github.com/jonathanhuston/alquerque/releases/latest), open it, and drag Alquerque to your Applications folder. It needs an Apple-silicon Mac with macOS 13 or later, and it opens without a security warning, since the app is signed and notarised.
 
-**On Linux and Windows** there is no package to download yet: build it from source, as below. The configuration for an RPM and for a Windows installer is in place, but neither has been built or tried so far.
+**On Fedora**, download the RPM from the [latest release](https://github.com/jonathanhuston/alquerque/releases/latest) and install it:
+
+```sh
+sudo dnf install ./Alquerque-0.1.0-1.x86_64.rpm
+```
+
+Alquerque then appears among the desktop's applications, with its icon; `sudo dnf remove alquerque` takes it away again. It needs an x86_64 machine, and `dnf` brings in the two libraries it uses (GTK 3 and WebKitGTK 4.1) if they are not there. The package was built and tried on Fedora 45 with GNOME, on Wayland; it is not signed, so `dnf` says that it skipped the OpenPGP check. Other distributions that use RPMs are untried, and for anything else the route is to build from source, as below.
+
+**On Windows** there is no package to download yet: build it from source, as below. The configuration for a Windows installer is in place, but it has not been built or tried so far.
 
 ## Playing
 
@@ -71,13 +79,13 @@ Rust crates, which takes a minute or two and leaves about 3 GB in `src-tauri/tar
 | Linux | an RPM | `src-tauri/target/release/bundle/rpm/` |
 | Windows | an NSIS installer | `src-tauri/target/release/bundle/nsis/` |
 
-Only the Mac build has been run so far. Each platform's package has to be built on that
-platform.
+The Mac and the Linux builds have been run; the Windows one has not. Each platform's package
+has to be built on that platform.
 
 ### On Fedora
 
-Not yet tried; written from Tauri's prerequisites page, Gleam's install pages and the Fedora
-trial of [Desdemona](https://github.com/jonathanhuston/desdemona), another game built this way. Tauri's libraries, from its page for Fedora:
+Tried on Fedora 45 (GNOME, Wayland) on 5 December 2026; the record is in
+[docs/risk-check.md](docs/risk-check.md). Tauri's libraries, from its page for Fedora:
 
 ```sh
 sudo dnf check-update
@@ -86,37 +94,42 @@ sudo dnf install webkit2gtk4.1-devel openssl-devel curl wget file \
 sudo dnf group install "c-development"
 ```
 
-Rust through rustup (<https://www.rust-lang.org/tools/install>), then Node and Erlang:
+Rust through rustup (<https://www.rust-lang.org/tools/install>), then Node:
 
 ```sh
-sudo dnf install nodejs npm erlang rebar3
+sudo dnf install nodejs npm
 ```
 
-Gleam's install pages have no Fedora section and name no `dnf` package for Gleam or Erlang, so
-the `erlang` and `rebar3` package names above are Fedora's as remembered, not checked; `dnf
-search erlang rebar3` will say. Check the Erlang version against
-<https://gleam.run/documentation/compatibility-reference/>. For Gleam itself the route its pages
-give for any Linux is the precompiled executable: download the x86_64 Linux tarball and its
-`.sha256` file from <https://github.com/gleam-lang/gleam/releases>, then
+Fedora has no package for Gleam or for rebar3. The trial took Gleam, Erlang and rebar3 from
+[Homebrew](https://brew.sh), which needs no root access once it is installed, and whose
+`gleam` brings the other two with it (Gleam 1.19.2, Erlang/OTP 29, rebar3 3.28):
 
 ```sh
-sha256sum -c gleam.tar.gz.sha256
-tar xf gleam.tar.gz
-chmod +x gleam
-mv gleam ~/.local/bin/
+brew install gleam
 ```
+
+The other route, not tried here, is Fedora's own Erlang (`sudo dnf install erlang`; check its
+version against <https://gleam.run/documentation/compatibility-reference/>), the `rebar3`
+file from <https://github.com/erlang/rebar3/releases> made executable on your `PATH`, and
+Gleam's precompiled executable (`gleam-v…-x86_64-unknown-linux-musl.tar.gz`) from
+<https://github.com/gleam-lang/gleam/releases>, unpacked onto your `PATH`.
 
 Then:
 
 ```sh
 git clone https://github.com/jonathanhuston/alquerque.git
 cd alquerque
-npm install
+npm ci
 npm test
 npm run dev
 npm run build
 sudo dnf install src-tauri/target/release/bundle/rpm/*.rpm
 ```
+
+`npm ci` rather than `npm install`, because Fedora's npm 10 rewrites `package-lock.json`
+(written by npm 11) when it installs. The RPM is made by Tauri itself, so `rpm-build` is not
+needed. To keep Alquerque in GNOME's dash, right-click its icon there while it runs and
+choose Pin to Dash.
 
 If the window is blank or flickers, see <https://v2.tauri.app/develop/debug/linux-graphics/>.
 
@@ -143,6 +156,8 @@ What was learned on the way, and what still has to be looked at by eye, is in
 [docs/risk-check.md](docs/risk-check.md).
 
 ## Releasing
+
+### The Mac
 
 To open on other Macs without a warning, the app has to be signed with a Developer ID and notarised by Apple. With a "Developer ID Application" certificate in the keychain:
 
@@ -173,6 +188,16 @@ spctl -a -t open --context context:primary-signature -v Alquerque.dmg
 ```
 
 The dmg is made by hand because Tauri's own dmg step builds the app again and would lose the staple. The image is not in the repository: it is built into `release/`, which git ignores, and published on the [releases page](https://github.com/jonathanhuston/alquerque/releases).
+
+### Linux
+
+`npm run build` on Fedora makes the RPM as it is published; nothing is signed. It is copied to `release/` and added to the release:
+
+```sh
+cp src-tauri/target/release/bundle/rpm/Alquerque-0.1.0-1.x86_64.rpm release/
+sha256sum release/Alquerque-0.1.0-1.x86_64.rpm
+gh release upload v0.1.0 release/Alquerque-0.1.0-1.x86_64.rpm
+```
 
 ## History
 

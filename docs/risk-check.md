@@ -6,7 +6,7 @@ Gleam 1.19.2 on Erlang/OTP 29 (the original's CI uses Gleam 1.14.0 on OTP 28), r
 1.2.22 into `.lustre/`), `@tauri-apps/cli` and the `tauri` crate 2.13.0, `tauri-build` 2.8.0,
 Playwright 1.65.2 with its WebKit.
 
-Everything here was done on the Mac. Nothing has been run on Linux or Windows.
+Everything here was done on the Mac, except the Linux trial at the end. Nothing has been run on Windows.
 
 ## Results
 
@@ -146,10 +146,8 @@ On the Mac, in this order:
    probably appear; say if it should go.
 5. **`npm run dev`**: the same window on the dev server; editing a `.gleam` file reloads it.
 
-On the ThinkPad: the README's "On Fedora". Then record it here as "Linux trial", as
-Desdemona's risk check does: what was run, what passed, how the fonts and the board look under
-WebKitGTK, whether the session was Wayland or X11, whether the launcher shows the icon and the
-name Alquerque.
+On the ThinkPad: done by program on 5 December 2026 (see "Linux trial" at the end, which lists
+what is left to look at there).
 
 ## Fixes carried over from Qirkat Gleam: 5 December 2026
 
@@ -529,3 +527,66 @@ pushed; the release published again from the same image and notes; Pages enabled
 
 The history as it was before the rewrite now exists only on this Mac: in the bundle in
 `release/` and, until git prunes it, in the local repository's own leftovers.
+
+## Linux trial: Fedora, 5 December 2026
+
+On the ThinkPad (Fedora 45, GNOME on Wayland, x86_64), from a fresh clone of `origin/main` at
+`6c2057c`, by a Claude session there at Jonathan's word. Nothing in the game changed; the one
+change to the shell is noted below.
+
+### The toolchain
+
+Already there from Desdemona's trial: Tauri's libraries (`webkit2gtk4.1-devel` 2.54.3 and the
+rest of its list), Rust 1.100.1 through rustup, Node 22.23.1 and npm 10.9.8 from `dnf`.
+Missing: Gleam, Erlang and rebar3. `dnf` has `erlang` (27.3) but no `rebar3` and no `gleam`,
+and the session could not use `sudo`, so all three came from Homebrew, which was already
+installed: `brew install gleam` brought Gleam 1.19.2, Erlang/OTP 29.1.3 and rebar3 3.28.0.
+The route through `dnf` and the two downloads, which the README also gives, was not tried.
+
+### Results
+
+| Check | Result | What was seen |
+|---|---|---|
+| `npm install` | **Pass, with one flaw** | It rewrote `package-lock.json`: npm 10 drops the `libc` fields npm 11 wrote. Restored with `git checkout`; `npm ci` installs the same and leaves the file alone. The README now says `npm ci`. |
+| `npm test` | **Pass** | `58 passed, no failures`; `gleam format --check src test` clean. |
+| `npm run build` | **Pass** | The dev tools fetched their Bun and built `dist/`; Rust `Finished release profile ... in 3m 07s`; `Bundling Alquerque-0.1.0-1.x86_64.rpm`, 3.04 MiB. No `--bundles` flag was needed, and no `rpm-build`: Tauri writes the RPM itself. |
+| The RPM | **Pass** | `rpm -qpl`: `/usr/bin/alquerque`, `/usr/lib/Alquerque/gstreamer-1.0/libgsttauriasset.so`, `/usr/share/applications/Alquerque.desktop`, icons at 32, 128 and 256@2 under `hicolor`. It requires `libgtk-3.so.0` and `libwebkit2gtk-4.1.so.0`. The launcher entry: `Name=Alquerque`, `Exec=alquerque`, `Icon=alquerque`, `Categories=Game;BoardGame;`, `StartupWMClass=alquerque`. |
+| What the binary links | **Pass** | `ldd`: GTK and WebKitGTK from `/lib64`, nothing from Homebrew, nothing missing; no rpath. |
+| Installed | **Pass** | `pkexec dnf install` of the RPM, Jonathan typing his password in the desktop's dialog: `Complete!`, with the warning that the OpenPGP check was skipped for an unsigned package. `rpm -q alquerque`: `alquerque-0.1.0-1.x86_64`. |
+| Launch | **Pass by program; not yet checked by eye** | The built binary, and then the installed app through its launcher entry (`gtk-launch Alquerque`), started with nothing on standard error and stayed up. |
+| `npm run dev` | **Pass by program; not yet checked by eye** | Dev server on port 1234 answered 200; Rust `Finished dev profile ... in 2m 07s`; `Running target/debug/app`, which stayed up until it was stopped. Live reload was not tried. |
+| The dash | **Done; not yet checked by eye** | `Alquerque.desktop` appended to `org.gnome.shell favorite-apps`. |
+| `npm run play` | **Not run** | Playwright's WebKit was not installed here. |
+
+`src-tauri/target/` came to 4.4 GB with both the release and the dev build in it.
+
+### One change to the shell
+
+`bundle.license` (`MIT`) and `bundle.homepage` were added to `tauri.conf.json`, because the
+first RPM had an empty licence field. The RPM was rebuilt with them before it was installed
+and published. The Mac image of 0.1.0 was built before this and is unchanged.
+
+### Found on the way
+
+- **Homebrew's `gsettings` is not the desktop's.** Installing Erlang from Homebrew brought its
+  GLib, whose `gsettings` then came first on the `PATH`. It answered with GNOME's default
+  favourites, not Jonathan's, and a `set` through it wrote a file under `~/.config/glib-2.0/`
+  and changed nothing on the desktop. The file was removed and the dash set with
+  `/usr/bin/gsettings`; his five favourites were kept and Alquerque added after them.
+- **The dev binary is `target/debug/app`**, not `alquerque`: `mainBinaryName` names the
+  packaged binary only.
+
+### Published
+
+The RPM was added to release 0.1.0 as `Alquerque-0.1.0-1.x86_64.rpm` (3,188,283 bytes,
+SHA-256 `56ef5a417b86364501502ad1464dd8eea1581ad0553457cd03095abef6da6d9d`), and the release
+notes and the README now give the Fedora install.
+
+### For Jonathan to look at on the ThinkPad
+
+1. **The dash and the applications grid** show the icon and the name Alquerque, and a running
+   Alquerque is the same icon as the pinned one, not a second, generic one.
+2. **The window**: black from the start, titled Alquerque, the whole setup screen visible.
+   Whether there is a black band above and below the game (the open question about GNOME's
+   header bar and the 860 px), and how the fonts and the board look under WebKitGTK.
+3. **A game** against the computer, and a no-player game at a high strength.

@@ -12,11 +12,13 @@ ignores it, and it is not in the public repository.
 
 ## Where things stand
 
-- **Released:** 0.1.0 for the Mac, signed and notarised, on 5 December 2026
+- **Released:** 0.1.0 on 5 December 2026: a disk image for the Mac, signed and notarised, and
+  an RPM for Fedora, unsigned, added to the same release later that day
   (<https://github.com/jonathanhuston/alquerque/releases/tag/v0.1.0>).
-- **Step 1, wrap what exists: done on the Mac** (4 December 2026). Not yet done: the trial on
-  the ThinkPad (toolchain, `gleam test`, `npx tauri dev`, the RPM, installed). The commands are
-  in the README; record the trial in `docs/risk-check.md` as Desdemona's does.
+- **Step 1, wrap what exists: done** on the Mac (4 December 2026) and on the ThinkPad
+  (5 December 2026: toolchain, tests, `npm run dev`, the RPM, installed and pinned to the
+  dash). The record is "Linux trial" in `docs/risk-check.md`; what is left is for Jonathan to
+  look at the window there.
 - **Step 2 has not started and must not start unasked:** ask Jonathan which of the Swift app's
   features he wants (settings, Stories and Help, a menu, saving between launches; the list is in
   the handoff). It gets the full treatment: brainstorm, spec, plan, then code. The Swift source
@@ -38,7 +40,7 @@ npm run play         # dev/play.mjs: plays the page by clicking, in WebKit (need
 in `src-tauri/target/release/bundle/rpm/` on Linux and an NSIS installer on Windows: the
 bundle format and the binary's name are set per platform in `src-tauri/tauri.macos.conf.json`,
 `tauri.linux.conf.json` and `tauri.windows.conf.json`, which Tauri merges over
-`tauri.conf.json`. Only the Mac one has been run.
+`tauri.conf.json`. The Mac and the Linux ones have been run.
 
 `npm run play` against the built page: `npm run build:web`, `python3 -m http.server 8391 -d dist`,
 `URL=http://127.0.0.1:8391 npm run play`. It writes `docs/screenshots/`.
@@ -171,6 +173,18 @@ or the controls breaks `dev/play.mjs`, the script is what changes.
 - **The bundle's minimum macOS is 13.0** (`tauri.macos.conf.json`): the JavaScript uses
   `Object.hasOwn` and private class fields, which need the WebKit of macOS 12.3 or later, and
   nothing older than this Mac's system has been tried. The build is arm64 only.
+- **On the ThinkPad, Gleam, Erlang and rebar3 come from Homebrew** (`brew install gleam`), and
+  Homebrew's `bin` is first on the `PATH`. Its GLib came along, so a bare `gsettings` is
+  Homebrew's, which knows nothing of the desktop's settings: it reads GNOME's defaults and
+  writes to a file of its own. For the desktop use `/usr/bin/gsettings`. The built binary
+  links the system's libraries only (`ldd` shows nothing from Homebrew); check that again if
+  the build ever picks up Homebrew's `pkg-config`.
+- **Fedora's npm 10 rewrites `package-lock.json`** on `npm install` (it drops the `libc`
+  fields npm 11 wrote). Use `npm ci` there, or `git checkout package-lock.json` after.
+- **Under `npm run dev` the binary is `target/debug/app`**, on every platform; only the
+  packaged one is called `alquerque` (Linux) or `Alquerque`.
+- **The RPM carries the licence and homepage** from `bundle.license` and `bundle.homepage` in
+  `tauri.conf.json`. Tauri writes it without `rpmbuild`. It is not signed.
 - **The native window and the installed app cannot be seen from here** (no screen-recording
   permission). Check what a program can, then ask Jonathan to look, saying exactly what to look
   for; the list is at the end of the risk check.
