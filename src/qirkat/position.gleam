@@ -8,18 +8,23 @@ pub fn is_valid(pos: Position) -> Bool {
   pos.row >= 0 && pos.row <= 4 && pos.col >= 0 && pos.col <= 4
 }
 
-/// All 8-way neighbors (king's move) that are within bounds
+/// Whether diagonal lines meet at this point. On the alquerque board they do
+/// at every other point: the corners, the centre and the rest where row +
+/// column is even. The other points have straight lines only.
+pub fn has_diagonals(pos: Position) -> Bool {
+  { pos.row + pos.col } % 2 == 0
+}
+
+/// The points joined to this one by a line of the board: those beside, above
+/// and below it, and the diagonal ones too where diagonals meet (see
+/// `has_diagonals`).
 pub fn neighbors(pos: Position) -> List(Position) {
-  let deltas = [
-    #(-1, -1),
-    #(-1, 0),
-    #(-1, 1),
-    #(0, -1),
-    #(0, 1),
-    #(1, -1),
-    #(1, 0),
-    #(1, 1),
-  ]
+  let straight = [#(-1, 0), #(0, -1), #(0, 1), #(1, 0)]
+  let diagonal = [#(-1, -1), #(-1, 1), #(1, -1), #(1, 1)]
+  let deltas = case has_diagonals(pos) {
+    True -> list.append(straight, diagonal)
+    False -> straight
+  }
   list.filter_map(deltas, fn(d) {
     let candidate = Position(pos.row + d.0, pos.col + d.1)
     case is_valid(candidate) {

@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <!-- Alquerque's app icon: the middle of the board in its opening position. Nine points joined
-       by straight and diagonal lines, Dark above, Light below, the centre point empty, and the
-       blue line and dot that mark a legal move into it.
+       by straight lines, and by the two diagonals that cross at the centre (diagonals meet only
+       at every other point of the board), Dark above, Light below, the centre point empty, and
+       the blue line and dot that mark a legal move into it.
        Colours are the Swift app's: cordobaDark #87421f, cordobaLight #e0c299,
        cordobaGold #b3825c, cordobaBlue #264db3.
        Generate the bundle icons with: npx tauri icon src-tauri/app-icon.svg
@@ -43,7 +44,6 @@
     <path d="M282 282H742 M282 512H742 M282 742H742"/>
     <path d="M282 282V742 M512 282V742 M742 282V742"/>
     <path d="M282 282L742 742 M742 282L282 742"/>
-    <path d="M512 282L282 512L512 742L742 512Z" stroke-linejoin="round"/>
   </g>
 
   <!-- A legal move: from the Light piece on the right into the empty centre. -->

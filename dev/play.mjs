@@ -43,7 +43,22 @@ page.on("console", (m) => {
 });
 
 // What the page shows, read from the DOM the Gleam view draws.
+// The board is the alquerque board of the Swift app: diagonal lines meet only at the points
+// where row + column is even. A blue line one point long and diagonal is a step, and must
+// start from such a point. (A jump of several hops is hinted from its start to its last
+// landing, so longer blue lines say nothing about single lines of the board.)
+const even = ([r, c]) => (r + c) % 2 === 0;
+const badSteps = [];
 async function read() {
+  const s = await readPage();
+  for (const h of s.hints) {
+    const dr = Math.abs(h.from[0] - h.to[0]);
+    const dc = Math.abs(h.from[1] - h.to[1]);
+    if (dr === 1 && dc === 1 && !even(h.from)) badSteps.push(`${h.from} to ${h.to}`);
+  }
+  return s;
+}
+async function readPage() {
   return page.evaluate(
     ([LIGHT, DARK]) => {
       const rc = (x, y) => [Math.round((y - 40) / 80), Math.round((x - 40) / 80)];
@@ -59,6 +74,12 @@ async function read() {
         from: rc(num(l, "x1"), num(l, "y1")),
         to: rc(num(l, "x2"), num(l, "y2")),
       }));
+      const diagonals = [...board.querySelectorAll('line[stroke="#999"]')]
+        .map((l) => ({
+          from: rc(num(l, "x1"), num(l, "y1")),
+          to: rc(num(l, "x2"), num(l, "y2")),
+        }))
+        .filter((l) => l.from[0] !== l.to[0] && l.from[1] !== l.to[1]);
       const turnDot = document.querySelector('svg[width="16"] circle');
       const turn = !turnDot
         ? null
@@ -84,6 +105,7 @@ async function read() {
         inner: { width: innerWidth, height: innerHeight },
         pieces,
         hints,
+        diagonals,
         turn,
         tally,
         text: document.body.innerText,
@@ -137,6 +159,19 @@ async function humanTurn(side) {
   const first = s.hints[0];
   await tap(point(first.from));
   await tap(point(first.to));
+  if (key(await read()) === before) {
+    // A jump of several hops is hinted from its start to its last landing but played a hop
+    // at a time: the first hop lands two points away along some line.
+    const [r, c] = first.from;
+    const hops = [-2, 0, 2]
+      .flatMap((dr) => [-2, 0, 2].map((dc) => [r + dr, c + dc]))
+      .filter(([hr, hc]) => (hr !== r || hc !== c) && hr >= 0 && hr <= 4 && hc >= 0 && hc <= 4);
+    for (const hop of hops) {
+      await tap(point(first.from));
+      await tap(point(hop));
+      if (key(await read()) !== before) break;
+    }
+  }
   for (let i = 0; i < 12; i += 1) {
     s = await read();
     // Mid-jump: the same side is still to move and the piece that jumped is shown selected.
@@ -195,6 +230,9 @@ let s = await read();
 check("title is Alquerque", (await page.title()) === "Alquerque");
 check("asks how many players", s.text.includes("How many players?"));
 check("empty board, tally 0 0 0", s.pieces.length === 0 && s.tally.join() === "0,0,0");
+check("the board has 16 diagonals, all between points where diagonals meet",
+  s.diagonals.length === 16 && s.diagonals.every((l) => even(l.from) && even(l.to)),
+  `${s.diagonals.length} diagonals`);
 check("page background is black", await page.evaluate(
   () => getComputedStyle(document.body).backgroundColor === "rgb(0, 0, 0)",
 ));
@@ -340,6 +378,12 @@ await tap(page.locator("label", { hasText: "Show valid moves" }));
 await tap(page.locator("label", { hasText: "Allow takebacks" }));
 
 // 6. No players: the computer against itself, at each end of the strength scale -------------
+// The game has no rule against going back and forth (the Swift app has one), so a game
+// between two computers need not end: at strength 8 on this board it goes round in circles.
+// The check is that the game ends and is counted, or is still being played after LONG moves
+// with no move taking more than STUCK ms.
+const LONG = 60;
+const STUCK = 60000;
 console.log("6. No players (computer against computer)");
 for (const strength of ["0", "8"]) {
   await tap(page.locator("button", { hasText: new RegExp(`^${strength}$`) }).last());
@@ -359,14 +403,15 @@ for (const strength of ["0", "8"]) {
       lastChange = Date.now();
       last = k;
     }
-    if (s.text.includes("How many players?") || Date.now() - t0 > 240000) break;
+    if (s.text.includes("How many players?")) break;
+    if (moves >= LONG || Date.now() - lastChange > STUCK) break;
     await sleep(50);
   }
   const over = s.text.includes("How many players?");
   const tallyAfter = s.tally.reduce((a, b) => a + b, 0);
   check(
-    `strength ${strength}: the game ends and is counted`,
-    over && tallyAfter === tallyBefore + 1,
+    `strength ${strength}: the game ${over ? "ends and is counted" : `is still going after ${LONG} moves`}`,
+    over ? tallyAfter === tallyBefore + 1 : moves >= LONG,
     `${moves} moves in ${Math.round((Date.now() - t0) / 1000)} s, tally ${s.tally}`,
   );
   console.log(
@@ -379,6 +424,8 @@ await tap(page.locator("button", { hasText: /^3$/ }).last());
 
 // 7. Nothing went wrong on the page ----------------------------------------------------------
 console.log("7. Errors");
+check("no diagonal step was ever offered from a point without diagonals",
+  badSteps.length === 0, [...new Set(badSteps)].slice(0, 5).join("; "));
 check("no page errors or console errors", errors.length === 0, errors.join(" | "));
 
 await browser.close();

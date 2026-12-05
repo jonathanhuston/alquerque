@@ -229,6 +229,9 @@ Left as it is, for Jonathan to say:
 
 ### Found while looking: the two games do not have the same board
 
+*(Superseded later the same day: both now use the Swift app's board; see "The Swift app's
+board" at the end.)*
+
 The Swift app's `Shared/BoardSetup.swift` gives a point its four diagonal neighbours only when
 `(rank + file) % 2 == 0`, which is the usual Alquerque board, and its screenshots show that
 pattern of lines. `src/qirkat/position.gleam` gives every point all eight neighbours, and
@@ -238,3 +241,62 @@ not. Not changed: it is the game's rules, and a change belongs in `../Qirkat Gle
 The icon's excerpt of the board was drawn from the Gleam view, so the diamond joining its
 four mid-side points is not on the Swift board either.
 
+## The Swift app's board: 5 December 2026
+
+Jonathan: "match the Swift board in both Qirkat Gleam and Alquerque", done from this session
+at his word, which is the one time so far that an Alquerque session has changed
+`../Qirkat Gleam`.
+
+### In Qirkat Gleam
+
+On a new local branch, `swift-board`, from `main` at `938cf8a` (which was level with
+`origin/main`). One commit, `40c939c`; nothing pushed, nothing deployed, `dist/` not rebuilt.
+
+- `position.neighbors` gives a point its four straight neighbours, and the four diagonal ones
+  only where the new `position.has_diagonals` is true: row + column even, as in the Swift
+  app's `BoardSetup.getDirections`. Moves and jumps both come from `neighbors`, so nothing
+  else in the rules changed. The search and the evaluation do not look at the lines.
+- `board_view` draws its diagonals from a new public `diagonal_segments`: one in each square,
+  between its two corners where diagonals meet.
+- `test/board_lines_test.gleam`, 12 tests, written first: with the old rules 7 of them failed
+  (the neighbours of odd points, the count of lines, a diagonal step and a diagonal jump from
+  an odd point, the number of lines drawn, and the drawn diagonals against the rules).
+- Its README says which points the diagonals meet at and counts 40 tests, and its screenshot
+  was retaken on the new board from its own dev server (same size, 960 x 1144).
+
+`gleam test`: 40 passed. `gleam format --check src test`: clean. No compiler warnings.
+
+For Jonathan there: merge `swift-board` into `main` when he is happy with it, then
+`gleam run -m lustre/dev build` and upload as usual; until then <https://qirkat.com/play/>
+has the old board.
+
+### In Alquerque
+
+| Check | Result | How it was checked |
+|---|---|---|
+| The new checks catch the old board | **Pass** | `dev/play.mjs` first: "the board has 16 diagonals, all between points where diagonals meet" and "no diagonal step was ever offered from a point without diagonals". Against the old source: 99 passed, **2 failed** (32 diagonals; steps such as 3,2 to 2,1). |
+| Copy | **Pass** | `rsync` from the clean `swift-board` tree; `diff -r` of `src` and `test`: no difference. |
+| `gleam test`, format | **Pass** | 40 passed; clean. |
+| `dev/play.mjs` | **Pass** | 101 checks, 0 failed, against `dist/`. |
+| Icon | **Redrawn** | The diamond joining the four mid-side points is gone: on this board only the two diagonals through the centre cross the icon's nine points. `docs/screenshots/icon-preview.png` re-rendered and read; `npx tauri icon` run again. |
+| `npm run build`, launch | **Pass by program; not yet checked by eye** | Bundle rebuilt and launched. |
+
+Two things the new board showed up, both older than it:
+
+- **A game between two computers need not end.** At strength 8 the no-player game was still
+  going after 126 moves and four minutes, moving the same pieces back and forth; on the old
+  board the same game ended in 35 moves. The Gleam game has no rule against stepping back to a
+  point a piece has moved from, which Qirkat Gleam's README already gives as a difference from
+  the app. `dev/play.mjs` now passes a no-player game that ends and is counted, or is still
+  moving after 60 moves. At strength 0 the game ended in 31 moves.
+- **A jump of several hops is hinted from its start to its last landing**, as a single blue
+  line, but is played one hop at a time, so clicking the end of the line does nothing. The
+  script that retook Qirkat Gleam's screenshot stalled on exactly that; `humanTurn` in
+  `dev/play.mjs` now tries the points two away when the first click makes no move. Whether the
+  hint should follow the hops is a question for the game, not asked yet.
+
+The slowest move at strength 8 fell from about 25 s to about 3 s: fewer lines, fewer moves to
+search.
+
+By eye, in the app: the board has one diagonal in each square, as in the Swift app's
+screenshots; a piece on a point with no diagonal offers no diagonal move.

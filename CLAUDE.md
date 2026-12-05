@@ -42,8 +42,9 @@ bundle format and the binary's name are set per platform in `src-tauri/tauri.mac
 
 ## Layout
 
-- `src/`, `test/`, `manifest.toml`: copied from `../Qirkat Gleam/qirkat` at `48c04ef`,
-  byte for byte (first copied at `59955f5`; see "Carrying fixes across"). `src/qirkat.gleam` starts Lustre on `#app`; `qirkat/model` is the `Model`,
+- `src/`, `test/`, `manifest.toml`: copied from `../Qirkat Gleam/qirkat` at `40c939c`
+  (its branch `swift-board`, not yet on its `main` on 5 December 2026), byte for byte; see
+  "Carrying fixes across". `src/qirkat.gleam` starts Lustre on `#app`; `qirkat/model` is the `Model`,
   `Msg` and `update`; `game`, `board`, `move`, `position`, `player` are the rules; `ai` is the
   search; `view`, `view/board_view`, `view/controls_view` draw with inline styles and SVG;
   `qirkat_ffi.mjs` wraps `setTimeout`.
@@ -81,8 +82,10 @@ or the controls breaks `dev/play.mjs`, the script is what changes.
 
 ## Conventions
 
-- **Leave `../Qirkat Gleam` alone**: no edits, no commits, no builds in it. It is the deployed
-  web version. The folder name has a space; quote it.
+- **Leave `../Qirkat Gleam` alone unless Jonathan asks for a change there.** It is the deployed
+  web version. When he does ask (as on 5 December 2026, for the board), work on a local branch
+  there, test there, never push, deploy or rebuild its `dist/`, and tell him the branch. The
+  folder name has a space; quote it.
 - **Change the copied modules as little as possible** (so far: not at all), so fixes carry
   between the two. Desktop-only code (Tauri calls, saved settings, a menu) goes in new modules.
   The Gleam package stays `qirkat`.
@@ -106,8 +109,8 @@ or the controls breaks `dev/play.mjs`, the script is what changes.
   `48c04ef` a move scheduled before the game changed (Undo, Quit, a new game) is dropped;
   before that it fired anyway and could move the human's pieces. `dev/play.mjs` section 4b
   holds it to that, and fails against the old code.
-- **The search runs on the page's own thread.** At AI strength 8 one move took about 21 s in
-  WebKit here, and the window cannot repaint or take a click meanwhile. Strength 3, the
+- **The search runs on the page's own thread.** At AI strength 8 one move took about 3 s in
+  WebKit here on the present board (over 20 s on the old one, which had more moves to search), and the window cannot repaint or take a click meanwhile. Strength 3, the
   default, is instant.
 - **Lustre draws on the next animation frame.** A script that clicks and reads the DOM at once
   sees the old page; `dev/play.mjs` waits two frames after each click.
@@ -119,11 +122,17 @@ or the controls breaks `dev/play.mjs`, the script is what changes.
   being played the bottom sixth of the window is empty: the board must not move between
   screens. Moving the settings off the setup screen (the Swift app has a Preferences window)
   would let the window take the Swift app's proportions; that is a step 2 change to the game.
-- **The Gleam game is not the Swift game's board.** Swift's `BoardSetup.swift` gives a point
-  diagonal moves only where rank + file is even, the usual Alquerque board, and draws it so.
-  `position.gleam` gives every point all eight neighbours and `board_view.gleam` draws both
-  diagonals in every cell. The icon was drawn from the Gleam board, so its small diamond of
-  lines is not on the Swift board. Reported to Jonathan on 5 December 2026; not changed.
+- **The board is the Swift app's**: diagonal lines meet only at the points where row + column
+  is even (`position.has_diagonals`), so a piece elsewhere moves and jumps straight only, and
+  each square is drawn with one diagonal. Until `40c939c` the Gleam game joined every point to
+  all eight around it. `test/board_lines_test.gleam` and `dev/play.mjs` hold it to this, and
+  the icon shows the same lines.
+- **A jump of several hops is hinted as one blue line** from where it starts to where it ends,
+  which need not lie along a line of the board, though it is played one hop at a time.
+  `dev/play.mjs` finds the first hop by trying the points two away.
+- **A game between two computers need not end.** The game has no rule against going back and
+  forth (the Swift app has one), and at strength 8 on this board it goes round in circles;
+  `dev/play.mjs` stops watching after 60 moves.
 - **`npm run dev` needs port 1234 free**: `tauri dev` starts its own `lustre/dev start`, so stop
   `npm run web` first. Killing `tauri dev` can leave the `gleam run -m lustre/dev start` process
   (and its `beam.smp`) holding the port; kill those too.

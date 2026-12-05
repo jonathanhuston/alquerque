@@ -56,6 +56,21 @@ pub fn render_board(
   )
 }
 
+/// The diagonal lines of the board, as the pairs of points they join: one in
+/// each square, between its two corners where diagonals meet.
+pub fn diagonal_segments() -> List(#(Position, Position)) {
+  list.flat_map([0, 1, 2, 3], fn(r) {
+    list.map([0, 1, 2, 3], fn(c) {
+      case position.has_diagonals(Position(r, c)) {
+        // Top-left to bottom-right
+        True -> #(Position(r, c), Position(r + 1, c + 1))
+        // Top-right to bottom-left
+        False -> #(Position(r, c + 1), Position(r + 1, c))
+      }
+    })
+  })
+}
+
 fn render_grid_lines() -> List(Element(msg)) {
   let horizontal =
     list.map([0, 1, 2, 3, 4], fn(r) {
@@ -83,35 +98,18 @@ fn render_grid_lines() -> List(Element(msg)) {
       ])
     })
 
-  // Diagonals in every cell
   let diagonals =
-    list.flat_map([0, 1, 2, 3], fn(r) {
-      list.flat_map([0, 1, 2, 3], fn(c) {
-        let x1 = padding +. int.to_float(c) *. grid_size
-        let y1 = padding +. int.to_float(r) *. grid_size
-        let x2 = x1 +. grid_size
-        let y2 = y1 +. grid_size
-        [
-          // Top-left to bottom-right
-          svg.line([
-            attribute("x1", ftoa(x1)),
-            attribute("y1", ftoa(y1)),
-            attribute("x2", ftoa(x2)),
-            attribute("y2", ftoa(y2)),
-            attribute("stroke", "#999"),
-            attribute("stroke-width", "2"),
-          ]),
-          // Top-right to bottom-left
-          svg.line([
-            attribute("x1", ftoa(x2)),
-            attribute("y1", ftoa(y1)),
-            attribute("x2", ftoa(x1)),
-            attribute("y2", ftoa(y2)),
-            attribute("stroke", "#999"),
-            attribute("stroke-width", "2"),
-          ]),
-        ]
-      })
+    list.map(diagonal_segments(), fn(segment) {
+      let #(x1, y1) = pos_to_xy(segment.0)
+      let #(x2, y2) = pos_to_xy(segment.1)
+      svg.line([
+        attribute("x1", ftoa(x1)),
+        attribute("y1", ftoa(y1)),
+        attribute("x2", ftoa(x2)),
+        attribute("y2", ftoa(y2)),
+        attribute("stroke", "#999"),
+        attribute("stroke-width", "2"),
+      ])
     })
 
   list.flatten([horizontal, vertical, diagonals])
