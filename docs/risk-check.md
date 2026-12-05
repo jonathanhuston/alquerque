@@ -427,3 +427,12 @@ pushed, `dist/` not rebuilt, nothing deployed, and the branch `swift-board` left
 Later the same day, at his word: `main` pushed to `origin` (`938cf8a..4873969`) and the local
 branch `swift-board` deleted; it was never on the remote. `dist/` still not rebuilt and
 nothing deployed from here.
+
+Later still, at his word: `dist/` in Qirkat Gleam rebuilt from `main` for him to upload
+(`dist/qirkat.js`, 209,123 bytes; the built page checked in WebKit from a local server: 26
+lines, 16 diagonals, a strength 8 computer game ending in 22 s, no errors). Then, also at his
+word, commit `44145fb` there, pushed: `qirkat/dist/` is no longer ignored and is committed, and
+the top-level `.gitignore` no longer lists `.gitignore`, a line that had kept both ignore files
+out of the repository. A second build left `qirkat/.gitignore` alone (the dev tools add their
+lines only when `.lustre` is not mentioned in it) and produced the same bundle, byte for byte.
+An earlier answer of mine said both ignore files were in the repository; they were not.

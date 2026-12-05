@@ -85,7 +85,9 @@ or the controls breaks `dev/play.mjs`, the script is what changes.
 
 - **Leave `../Qirkat Gleam` alone unless Jonathan asks for a change there.** It is the deployed
   web version. When he does ask (as on 5 December 2026, for the board), work on a local branch
-  there, test there, never push, deploy or rebuild its `dist/`, and tell him the branch. The
+  there, test there, and tell him the branch; push or deploy only at his word. Its `dist/` is
+  committed (since `44145fb`), so a change to its source there goes with a rebuilt
+  `dist/qirkat.js` (`gleam run -m lustre/dev build`), as its README says. The
   folder name has a space; quote it.
 - **Change the copied modules as little as possible** (so far: not at all), so fixes carry
   between the two. Desktop-only code (Tauri calls, saved settings, a menu) goes in new modules.
