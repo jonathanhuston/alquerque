@@ -19,3 +19,5 @@ Icon?
 release/
 *.dmg
 *.zip
+# The handoff from the planning chat: kept in the folder, not in the repository
+docs/handoff-*.md

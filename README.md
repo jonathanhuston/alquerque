@@ -137,7 +137,7 @@ the lowest and the highest strength. It needs
 | `assets/` | `fit.css` and `fit.js`, which scale the game to fill the window and keep it centred |
 | `src-tauri/` | the Tauri shell as `tauri init` wrote it, the window and bundle settings, per-platform overrides, the icon |
 | `dev/play.mjs` | the scripted check |
-| `docs/` | the spec for this step, the risk check, screenshots, the original handoff |
+| `docs/` | the spec for the first step, the risk check, screenshots |
 
 What was learned on the way, and what still has to be looked at by eye, is in
 [docs/risk-check.md](docs/risk-check.md).

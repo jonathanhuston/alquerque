@@ -480,3 +480,10 @@ The image and its notes are in `release/`, which git ignores.
 
 Not checked: opening the image on a second Mac, which is the only way to see what a downloader
 sees; the window by eye in this build; anything on Linux or Windows.
+
+### The handoff taken out of the repository
+
+Later the same day, at his word: `docs/handoff-2026-12-04.md` is no longer tracked and
+`.gitignore` ignores `docs/handoff-*.md`; the file stays in the folder. It is still in the
+commits before this one, and so in the public history and in the source archive of `v0.1.0`,
+unless that history is rewritten.

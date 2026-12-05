@@ -7,7 +7,8 @@ the app for iOS and macOS and keeps the name Qirkat.
 
 The short spec for step 1 is `docs/superpowers/specs/2026-12-04-alquerque-step-1.md`; what was
 learned on the way, and what is still to be checked by eye, is `docs/risk-check.md`; the
-original handoff is `docs/handoff-2026-12-04.md`.
+original handoff is `docs/handoff-2026-12-04.md`, which is kept in this folder only: git
+ignores it, and it is not in the public repository.
 
 ## Where things stand
 
@@ -62,7 +63,7 @@ bundle format and the binary's name are set per platform in `src-tauri/tauri.mac
   window, is centred both ways, and the board stays put from screen to screen. Lustre's dev
   tools serve and copy `assets/` as it is; `gleam.toml` links the two files.
 - `dev/play.mjs`: the scripted check, Playwright's WebKit.
-- `docs/`: the spec, the risk check, screenshots, the handoff.
+- `docs/`: the spec, the risk check, screenshots; and, untracked, the handoff.
 
 ## Carrying fixes across
 

@@ -1,8 +1,8 @@
 # Alquerque, step 1: wrap what exists
 
-Date: 4 December 2026. Source: `docs/handoff-2026-12-04.md` and the decisions Jonathan made in
-the planning chat that day. Step 2 (which of the Swift app's features to bring over) is not part
-of this and gets its own brainstorm, spec and plan.
+Date: 4 December 2026. Source: the handoff written that day (not in the repository) and the
+decisions Jonathan made in the planning chat that day. Step 2 (which of the Swift app's features
+to bring over) is not part of this and gets its own brainstorm, spec and plan.
 
 ## Goal
 
