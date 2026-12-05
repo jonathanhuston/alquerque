@@ -1,0 +1,6 @@
+{
+  "mainBinaryName": "alquerque",
+  "bundle": {
+    "targets": ["rpm"]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Alquerque",
+  "version": "0.1.0",
+  "identifier": "com.jonathanhuston.alquerque",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1234",
+    "beforeDevCommand": "gleam run -m lustre/dev start",
+    "beforeBuildCommand": "gleam run -m lustre/dev build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Alquerque",
+        "width": 720,
+        "height": 860,
+        "minWidth": 480,
+        "minHeight": 680,
+        "resizable": true,
+        "fullscreen": false,
+        "theme": "Dark",
+        "backgroundColor": "#000000"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "category": "BoardGame",
+    "copyright": "© 2026 Jonathan Huston",
+    "shortDescription": "Alquerque, the board game Qirkat",
+    "longDescription": "Alquerque (Qirkat in Arabic), a board game for one or two players, or the computer against itself.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

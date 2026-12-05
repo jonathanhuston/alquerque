@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Alquerque's app icon: the middle of the board in its opening position. Nine points joined
+       by straight and diagonal lines, Dark above, Light below, the centre point empty, and the
+       blue line and dot that mark a legal move into it.
+       Colours are the Swift app's: cordobaDark #87421f, cordobaLight #e0c299,
+       cordobaGold #b3825c, cordobaBlue #264db3.
+       Generate the bundle icons with: npx tauri icon src-tauri/app-icon.svg
+       (then delete the icons/android and icons/ios folders it also writes). -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b2420"/>
+      <stop offset="1" stop-color="#17120f"/>
+    </linearGradient>
+    <radialGradient id="shine-dark" cx="0.35" cy="0.30" r="0.60">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shine-light" cx="0.35" cy="0.30" r="0.60">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+    <!-- One piece, centred on the origin. -->
+    <g id="dark">
+      <circle r="84" fill="#87421f" filter="url(#shadow)"/>
+      <circle r="84" fill="url(#shine-dark)"/>
+      <circle r="79" fill="none" stroke="#ffdcbe" stroke-opacity="0.40" stroke-width="10"/>
+    </g>
+    <g id="light">
+      <circle r="84" fill="#e0c299" filter="url(#shadow)"/>
+      <circle r="84" fill="url(#shine-light)"/>
+      <circle r="79" fill="none" stroke="#ffffff" stroke-opacity="0.50" stroke-width="10"/>
+    </g>
+  </defs>
+
+  <!-- The tile: 824 px square, centred, in the macOS margin. -->
+  <rect x="100" y="100" width="824" height="824" rx="185" ry="185" fill="url(#tile)"/>
+
+  <!-- The board's lines: points at 282, 512 and 742 each way. -->
+  <g stroke="#b3825c" stroke-width="16" stroke-linecap="round" fill="none">
+    <path d="M282 282H742 M282 512H742 M282 742H742"/>
+    <path d="M282 282V742 M512 282V742 M742 282V742"/>
+    <path d="M282 282L742 742 M742 282L282 742"/>
+    <path d="M512 282L282 512L512 742L742 512Z" stroke-linejoin="round"/>
+  </g>
+
+  <!-- A legal move: from the Light piece on the right into the empty centre. -->
+  <path d="M742 512H512" stroke="#264db3" stroke-width="26" stroke-linecap="round"/>
+  <circle cx="512" cy="512" r="40" fill="#264db3"/>
+  <circle cx="512" cy="512" r="40" fill="none" stroke="#9db4f0" stroke-opacity="0.55" stroke-width="6"/>
+
+  <!-- Dark: the top row and the left of the middle row. -->
+  <use href="#dark" x="282" y="282"/>
+  <use href="#dark" x="512" y="282"/>
+  <use href="#dark" x="742" y="282"/>
+  <use href="#dark" x="282" y="512"/>
+
+  <!-- Light: the right of the middle row and the bottom row. -->
+  <use href="#light" x="742" y="512"/>
+  <use href="#light" x="282" y="742"/>
+  <use href="#light" x="512" y="742"/>
+  <use href="#light" x="742" y="742"/>
+</svg>

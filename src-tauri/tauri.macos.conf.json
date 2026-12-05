@@ -1,0 +1,6 @@
+{
+  "mainBinaryName": "Alquerque",
+  "bundle": {
+    "targets": ["app"]
+  }
+}

@@ -1,0 +1,149 @@
+# Alquerque risk check
+
+Date: 2026-12-04. Machine: macOS 27.2 arm64, Xcode installed, Node 26.13.1, npm 11.20.0,
+Gleam 1.19.2 on Erlang/OTP 29 (the original's CI uses Gleam 1.14.0 on OTP 28), rustc / cargo
+1.100.1. Versions installed: Lustre 5.5.2, `lustre_dev_tools` 2.3.4 (which downloaded Bun
+1.2.22 into `.lustre/`), `@tauri-apps/cli` and the `tauri` crate 2.13.0, `tauri-build` 2.8.0,
+Playwright 1.65.2 with its WebKit.
+
+Everything here was done on the Mac. Nothing has been run on Linux or Windows.
+
+## Results
+
+| Check | Result | How it was checked |
+|---|---|---|
+| Source copied | **Pass** | `diff -r "../Qirkat Gleam/qirkat/src" src` (ignoring `.DS_Store`): no difference; `manifest.toml` identical. `git status` in `../Qirkat Gleam`: clean before and after. |
+| `gleam test` | **Pass** | `16 passed, no failures`. |
+| `gleam format --check src test` | **Fail, left as it is** | Seven copied files "have not been formatted": `ai`, `ffi`, `game`, `model`, `move`, `view`, `view/controls_view`. They are byte for byte the original's, so the original fails the same check under Gleam 1.19.2. See "For Jonathan to decide". |
+| The page is generated | **Pass** | `no_html` removed; `[tools.lustre.html]` carries the title and the reset. `gleam run -m lustre/dev build` wrote `dist/index.html` (589 bytes: title `Alquerque`, the inline stylesheet, `<script src="/qirkat.js" type="module">`, `<div id="app">`) and `dist/qirkat.js` (79 KB, minified). |
+| The page in a browser | **Pass** | `npm run web`, opened at `http://localhost:1234` at 720 x 860: the board, the buttons and the settings as in the web version; no console messages. |
+| The page played in WebKit | **Pass** | `node dev/play.mjs`: 37 checks, 0 failed, against the dev server and again against `dist/` served by `python3 -m http.server 8391`. What it covers is listed below. |
+| `tauri init` | **Pass** | `npx tauri init --ci` with the four build fields on the command line wrote Tauri 2 names (`frontendDist`, `devUrl`, `capabilities/default.json` granting `core:default`). Identifier changed from `com.tauri.dev` by hand. |
+| `npm run dev` window | **Pass by program; not yet checked by eye** | Rust dev build `Finished dev profile ... in 36.99s`, `Running target/debug/app`. `CGWindowListCopyWindowInfo` showed the process's window at 720 x 860, and `lsof` showed a WebKit networking process holding a connection to the dev server on port 1234 (the live-reload socket), so the web view had loaded the page. The page's content inside the window was **not** read. |
+| Icon | **Pass; Jonathan has not yet said yes** | `src-tauri/app-icon.svg` rendered in WebKit at 512, 128, 64, 32 and 16 px (`docs/screenshots/icon-preview.png`): Dark and Light are distinct down to 32 px; at 16 px it is eight dots. `npx tauri icon` then wrote `icons/`; `android/` and `ios/` deleted. `git check-ignore src-tauri/icons/icon.png`: not ignored. |
+| `npm run build` | **Pass** | Exit 0; `Finished release profile ... in 1m 05s`; `Alquerque.app (10.06 MiB)`. The macOS override (`tauri.macos.conf.json`) was merged: one bundle, format `app`, `Built application at: .../target/release/Alquerque`. |
+| Info.plist | **Pass** | `CFBundleIdentifier = com.jonathanhuston.alquerque`, `CFBundleName = Alquerque`, `CFBundleExecutable = Alquerque`, `CFBundleShortVersionString = 0.1.0`, `LSApplicationCategoryType = public.app-category.board-games`, `NSHumanReadableCopyright = © 2026 Jonathan Huston`, `CFBundleIconFile = icon.icns`, `LSMinimumSystemVersion = 10.13` (Tauri's default; not tested on anything older than this Mac). Signature `adhoc`. |
+| Packaged `.app` launches | **Pass by program; not yet checked by eye** | `open .../Alquerque.app`; after 5 s `pgrep` found `.../Alquerque.app/Contents/MacOS/Alquerque` and its window was 720 x 860; `~/Library/WebKit/com.jonathanhuston.alquerque` exists. |
+
+`src-tauri/target/` is 3.0 GB after the dev and release builds.
+
+### What `dev/play.mjs` checks
+
+1. The page opens with the title Alquerque, "How many players?", an empty board, a tally of
+   0 0 0 and a black background, and has no `__TAURI_INTERNALS__` (it is an ordinary browser).
+2. One player as Light: "Choose your side"; 12 and 12 pieces; Light to move with legal moves
+   shown; three moves each with the computer replying; pieces taken; undo, redo enabled after
+   it, undo all the way back to the opening position; Resign gives Dark the win and the tally
+   0 1 0.
+3. One player as Dark: the computer opens; Dark's move is played; Quit returns to setup and
+   keeps the tally.
+4. Two players: each side moves in turn and no computer move follows.
+5. Settings: with "Show valid moves" off there are no blue lines; with "Allow takebacks" off
+   there are no arrows.
+6. No players: a whole game at strength 0 (38 moves in 19 s) and at strength 8 (35 moves in
+   about 100 s), each ending and adding one to the tally.
+7. No page errors and no console errors.
+8. Every screen (setup, choose side, playing, game over) fits 720 x 860 and 480 x 680 without
+   scrolling.
+
+It reads the game from the DOM the view draws (the board is `svg[width="400"]`, pieces are
+circles of radius 18, legal moves are lines of stroke `#4488ff`, the 25 click targets are the
+transparent circles in row order), so a change to `board_view.gleam` may need a change here.
+
+## Found on the way
+
+### A computer move outlives the game it was scheduled in
+
+`model.gleam` schedules the computer's move with `ffi.after(500, AiMove)`, and
+`handle_ai_move` plays for `model.game.current_player` whenever the phase is `Playing`. It
+does not check that the side to move is the computer's, and nothing cancels the timer. So
+anything that changes whose turn it is inside that half second leaves a move that fires anyway:
+
+- **Undo at once after your own move** (one player): the position goes back, it is your turn
+  again, and half a second later the computer plays a move with *your* pieces, then goes on to
+  play its own. Reproduced in WebKit: Light moves, Undo within the 500 ms, and 0.9 s later a
+  Light piece had moved from row 3, column 1 to row 2, column 2 with Dark to move.
+- **Quit (or Resign) and start a two-player game at once**: the computer makes one move in the
+  two-player game. This is how it was found: the first run of `dev/play.mjs` failed "no
+  computer move follows".
+
+It is in the copied code, so the deployed web version does the same. **Not fixed**: step 1
+changes nothing in the game, and the fix belongs in the original first. The smallest fix is in
+`handle_ai_move`: do nothing unless `is_computer_turn(model)`. That stops the wrong side being
+moved; a stale timer could still make the computer move a little early in a new game where it
+is the computer's turn, which a game counter in the message would stop (Desdemona's
+`:game-id`).
+
+### The search blocks the page
+
+`ai.choose_move` runs inside `update`, on the page's only thread. At strength 8 the slowest
+single move took 21 to 22 s in headless WebKit (dev build and minified build alike); the page
+cannot repaint or take a click during it, and a desktop window may show as not responding. At
+strength 0 no move took longer than the 500 ms pause plus about 50 ms. The default is 3. A
+Web Worker, as in Desdemona, is the cure if the high strengths matter; that is a change to
+the game and so a step 2 question.
+
+### Smaller things
+
+- **Minimum height.** The setup screen's content ends 628.5 px down, so Desdemona's minimum of
+  480 x 600 would have cut off the settings. The minimum here is 480 x 680.
+- **Lustre draws on the next animation frame.** The first run of the script failed because it
+  read the DOM straight after a click. `tap()` in `dev/play.mjs` waits two frames.
+- **`tauri dev` and port 1234.** `beforeDevCommand` starts the Lustre dev server, so
+  `npm run web` must not be running. After `pkill -f 'tauri dev'` the `gleam run -m lustre/dev
+  start` process and its `beam.smp` were still alive and holding the port; they had to be
+  killed by process id.
+- **Dev server with and without `node_modules/`.** The dev tools serve a Bun bundle
+  (`/qirkat.dev.js`) when `node_modules/` exists and the unbundled modules when it does not.
+  Only the first was used here, since `node_modules/` exists as soon as the Tauri CLI is
+  installed.
+- **Per-platform config.** `tauri.macos.conf.json`, `tauri.linux.conf.json` and
+  `tauri.windows.conf.json` set `bundle.targets` and `mainBinaryName`, so `npm run build` needs
+  no `--bundles` flag (Desdemona's `npm run build` was Mac-only for want of this). Only the
+  macOS file has been exercised. Expected, not observed: on Fedora the binary is
+  `/usr/bin/alquerque` and the launcher entry reads Alquerque.
+- **No screen capture.** `screencapture -l <window id>` answers `could not create image from
+  window` (no screen-recording permission for the shell), so the native window was measured
+  but not seen.
+- **A slip while tidying.** `git mv -k CLAUDE.md docs/...` on an untracked file does nothing and
+  still exits 0, so the `mv` after `||` never ran and the new `CLAUDE.md` was written over the
+  handoff. The handoff was restored into `docs/handoff-2026-12-04.md` from the text read at the
+  start of the session; it is 11,270 bytes, as the original was. Worth a read-through by
+  Jonathan all the same.
+
+## For Jonathan to decide
+
+1. **The icon.** `docs/screenshots/icon-preview.png`. If it should change, edit
+   `src-tauri/app-icon.svg` and run `npx tauri icon src-tauri/app-icon.svg` again.
+2. **The window size.** At 720 x 860 the game takes about the top two thirds (630 px on the
+   setup screen, 540 px while playing) and the rest is black. The page puts the board at the
+   top; centring it or making the window shorter are both small changes.
+3. **Formatting.** Run `gleam format src test` in the original (and copy again) or leave both
+   unformatted. Until then `gleam format --check src test` cannot be part of the commit routine
+   here without making seven files differ from the original.
+4. **The stale computer move** and **the blocking search**, above: fix in the original, here,
+   or not at all.
+
+## Still to be checked by eye
+
+On the Mac, in this order:
+
+1. **The icon**: `docs/screenshots/icon-preview.png`, then `Alquerque.app` in Finder and in the
+   Dock: nine points of the board, four Dark and four Light pieces, a blue move into the empty
+   centre, on a dark rounded tile the same size as other apps' icons.
+2. **`npm run build`, then `open src-tauri/target/release/bundle/macos/Alquerque.app`**: the
+   window opens black with no white flash, titled Alquerque, 720 x 860; the board, the four
+   buttons, "How many players?", AI Strength and the two checkboxes are all visible; shrinking
+   the window stops at a size where they still all fit.
+3. **Play**: a game as Light and one as Dark against the computer; a two-player game; a
+   no-player game. Undo, redo, Resign and Quit do what they do in the web version. The tally
+   counts. Nothing looks different from the deployed web version, apart from the title.
+4. **The menu bar** is whatever Tauri gives a Mac app by default (expected: Alquerque, File,
+   Edit, View, Window, Help; not seen), since this step adds no menu. Cmd+Q quits. Right-click: WebKit's own context menu (with Reload) will
+   probably appear; say if it should go.
+5. **`npm run dev`**: the same window on the dev server; editing a `.gleam` file reloads it.
+
+On the ThinkPad: the README's "On Fedora". Then record it here as "Linux trial", as
+Desdemona's risk check does: what was run, what passed, how the fonts and the board look under
+WebKitGTK, whether the session was Wayland or X11, whether the launcher shows the icon and the
+name Alquerque.

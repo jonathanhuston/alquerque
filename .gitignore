@@ -1,0 +1,17 @@
+*.beam
+*.ez
+/build
+erl_crash.dump
+
+#Added automatically by Lustre Dev Tools
+/.lustre
+/dist
+
+# Alquerque (Tauri shell)
+node_modules/
+src-tauri/target/
+.DS_Store
+# The macOS "Icon\r" file. With core.ignorecase this also matches src-tauri/icons/,
+# hence the exception after it.
+Icon?
+!src-tauri/icons/

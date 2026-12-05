@@ -1,0 +1,303 @@
+// Plays the page by clicking, in WebKit (the engine of the Tauri window on the Mac and, as
+// WebKitGTK, on Linux), and checks what a program can check.
+//
+//   npm run web      (in another terminal; or URL= a static server of dist/)
+//   node dev/play.mjs
+//
+// Screenshots of each phase go to docs/screenshots/. Exits non-zero on any failed check.
+
+import { webkit } from "playwright";
+import { mkdirSync } from "node:fs";
+
+const URL = process.env.URL || "http://localhost:1234";
+const SHOTS = "docs/screenshots";
+const WINDOW = { width: 720, height: 860 }; // src-tauri/tauri.conf.json
+const MINIMUM = { width: 480, height: 680 }; // its minWidth and minHeight
+const LIGHT = "#D2B48C";
+const DARK = "#A0522D";
+
+let passed = 0;
+let failed = 0;
+function check(name, ok, detail = "") {
+  if (ok) {
+    passed += 1;
+    console.log(`  ok    ${name}`);
+  } else {
+    failed += 1;
+    console.log(`  FAIL  ${name}${detail ? `: ${detail}` : ""}`);
+  }
+}
+
+mkdirSync(SHOTS, { recursive: true });
+const browser = await webkit.launch();
+const page = await browser.newPage({ viewport: WINDOW });
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+page.on("console", (m) => {
+  if (m.type() === "error") errors.push(m.text());
+});
+
+// What the page shows, read from the DOM the Gleam view draws.
+async function read() {
+  return page.evaluate(
+    ([LIGHT, DARK]) => {
+      const rc = (x, y) => [Math.round((y - 40) / 80), Math.round((x - 40) / 80)];
+      const num = (e, a) => Number(e.getAttribute(a));
+      const board = document.querySelector('svg[width="400"]');
+      const pieces = [...board.querySelectorAll('circle[r="18.0"]')].map((c) => {
+        const paint = [c.getAttribute("stroke"), c.getAttribute("fill")];
+        const selected = c.getAttribute("fill") !== "#000";
+        const owner = paint.includes(LIGHT) ? "light" : paint.includes(DARK) ? "dark" : "?";
+        return { at: rc(num(c, "cx"), num(c, "cy")), owner, selected };
+      });
+      const hints = [...board.querySelectorAll('line[stroke="#4488ff"]')].map((l) => ({
+        from: rc(num(l, "x1"), num(l, "y1")),
+        to: rc(num(l, "x2"), num(l, "y2")),
+      }));
+      const turnDot = document.querySelector('svg[width="16"] circle');
+      const turn = !turnDot
+        ? null
+        : turnDot.getAttribute("fill") === LIGHT
+          ? "light"
+          : "dark";
+      const root = document.getElementById("app").firstElementChild;
+      const tally = [...root.children[1].querySelectorAll("span")].map((s) =>
+        Number(s.textContent),
+      );
+      let bottom = 0;
+      for (const e of root.querySelectorAll("button, svg, label, span")) {
+        bottom = Math.max(bottom, e.getBoundingClientRect().bottom);
+      }
+      const doc = document.documentElement;
+      return {
+        pieces,
+        hints,
+        turn,
+        tally,
+        text: document.body.innerText,
+        buttons: [...document.querySelectorAll("button")].map((b) => ({
+          text: b.textContent,
+          disabled: b.disabled,
+        })),
+        bottom,
+        scrolls: doc.scrollHeight > innerHeight || doc.scrollWidth > innerWidth,
+      };
+    },
+    [LIGHT, DARK],
+  );
+}
+
+const key = (s) =>
+  s.pieces
+    .map((p) => `${p.owner[0]}${p.at}`)
+    .sort()
+    .join(" ");
+const count = (s, owner) => s.pieces.filter((p) => p.owner === owner).length;
+const button = (text) => page.locator("button", { hasText: new RegExp(`^${text}$`) }).first();
+const point = ([r, c]) =>
+  page.locator('svg[width="400"] circle[fill="transparent"]').nth(r * 5 + c);
+const sleep = (ms) => page.waitForTimeout(ms);
+// Lustre draws on the next animation frame, so a click is followed by two frames' wait.
+const settle = () =>
+  page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+async function tap(locator) {
+  await locator.click();
+  await settle();
+}
+
+async function waitFor(what, test, timeout = 15000) {
+  const start = Date.now();
+  for (;;) {
+    const s = await read();
+    if (test(s)) return s;
+    if (Date.now() - start > timeout) {
+      check(what, false, `timed out after ${timeout} ms`);
+      return s;
+    }
+    await sleep(50);
+  }
+}
+
+// One whole human turn: pick the first hinted move and follow it (a jump may go on).
+async function humanTurn(side) {
+  let s = await read();
+  const before = key(s);
+  const first = s.hints[0];
+  await tap(point(first.from));
+  await tap(point(first.to));
+  for (let i = 0; i < 12; i += 1) {
+    s = await read();
+    // Mid-jump: the same side is still to move and the piece that jumped is shown selected.
+    if (s.turn !== side || !s.pieces.some((p) => p.selected)) break;
+    if (s.hints.length === 0) break;
+    await tap(point(s.hints[0].to));
+  }
+  return { before, after: key(await read()) };
+}
+
+async function fits(label) {
+  for (const size of [WINDOW, MINIMUM]) {
+    await page.setViewportSize(size);
+    const s = await read();
+    check(
+      `${label} fits ${size.width} x ${size.height} without scrolling`,
+      !s.scrolls && s.bottom <= size.height,
+      `content ends at ${s.bottom}`,
+    );
+  }
+  await page.setViewportSize(WINDOW);
+}
+
+const shot = (name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
+
+// 1. The page as it opens -------------------------------------------------------------------
+console.log(`1. Opening ${URL}`);
+await page.goto(URL);
+await page.waitForSelector("button");
+let s = await read();
+check("title is Alquerque", (await page.title()) === "Alquerque");
+check("asks how many players", s.text.includes("How many players?"));
+check("empty board, tally 0 0 0", s.pieces.length === 0 && s.tally.join() === "0,0,0");
+check("page background is black", await page.evaluate(
+  () => getComputedStyle(document.body).backgroundColor === "rgb(0, 0, 0)",
+));
+check("no Tauri here: an ordinary browser", await page.evaluate(
+  () => !("__TAURI_INTERNALS__" in window),
+));
+await fits("setup");
+await shot("setup");
+
+// 2. One player, Light, against the computer ------------------------------------------------
+console.log("2. One player as Light");
+await tap(button("1"));
+s = await read();
+check("asks for a side", s.text.includes("Choose your side"));
+await fits("choose side");
+await shot("choose-side");
+await tap(page.locator("button:has(svg)").first());
+s = await read();
+check("12 light and 12 dark pieces", count(s, "light") === 12 && count(s, "dark") === 12);
+check("Light to move, legal moves shown", s.turn === "light" && s.hints.length > 0);
+check("undo and redo start disabled",
+  s.buttons.find((b) => b.text === "←").disabled && s.buttons.find((b) => b.text === "→").disabled);
+await fits("playing");
+
+const start = key(s);
+for (let n = 1; n <= 3; n += 1) {
+  const turn = await humanTurn("light");
+  check(`move ${n}: the board changed`, turn.before !== turn.after);
+  s = await waitFor(
+    `move ${n}: the computer replies`,
+    (t) => t.turn === "light" && key(t) !== turn.after,
+  );
+}
+check("pieces were taken", s.pieces.length < 24, `${s.pieces.length} left`);
+await shot("playing");
+
+const beforeUndo = key(s);
+await tap(button("←"));
+s = await read();
+check("undo changes the board", key(s) !== beforeUndo);
+check("redo is now enabled", !s.buttons.find((b) => b.text === "→").disabled);
+for (let i = 0; i < 20 && !(await read()).buttons.find((b) => b.text === "←").disabled; i += 1) {
+  await tap(button("←"));
+}
+s = await read();
+check("undo all the way returns the opening position", key(s) === start);
+
+await tap(button("Resign"));
+s = await read();
+check("resigning ends the game: Dark wins", s.text.includes("wins") && s.tally.join() === "0,1,0",
+  `tally ${s.tally}`);
+check("asks how many players again", s.text.includes("How many players?"));
+await fits("game over");
+await shot("game-over");
+
+// 3. One player as Dark: the computer opens -------------------------------------------------
+console.log("3. One player as Dark");
+await tap(button("1"));
+await tap(page.locator("button:has(svg)").nth(1));
+s = await read();
+const opening = key(s);
+s = await waitFor("the computer (Light) moves first", (t) => t.turn === "dark" && key(t) !== opening);
+check("Dark to move after the computer's opening", s.turn === "dark" && s.hints.length > 0);
+const reply = await humanTurn("dark");
+check("Dark's move is played", reply.before !== reply.after);
+// Let the computer answer before leaving: its move is a 500 ms timer that Quit does not cancel
+// (docs/risk-check.md, "A computer move outlives the game it was scheduled in").
+await waitFor("the computer answers Dark", (t) => t.turn === "dark" && key(t) !== reply.after);
+await tap(button("Quit"));
+s = await read();
+check("Quit returns to setup, tally kept", s.text.includes("How many players?")
+  && s.pieces.length === 0 && s.tally.join() === "0,1,0");
+
+// 4. Two players: no computer ---------------------------------------------------------------
+console.log("4. Two players");
+await tap(button("2"));
+let two = await humanTurn("light");
+s = await read();
+check("Light moves, then it is Dark's turn", two.before !== two.after && s.turn === "dark");
+await sleep(1200);
+check("no computer move follows", key(await read()) === two.after);
+two = await humanTurn("dark");
+s = await read();
+check("Dark moves, then it is Light's turn", two.before !== two.after && s.turn === "light");
+await tap(button("Quit"));
+
+// 5. Settings --------------------------------------------------------------------------------
+console.log("5. Settings");
+await tap(page.locator("label", { hasText: "Show valid moves" }));
+await tap(page.locator("label", { hasText: "Allow takebacks" }));
+await tap(button("2"));
+s = await read();
+check("Show valid moves off: no hints", s.hints.length === 0 && s.pieces.length === 24);
+check("Allow takebacks off: no arrows", !s.buttons.some((b) => b.text === "←" || b.text === "→"));
+await tap(button("Quit"));
+await tap(page.locator("label", { hasText: "Show valid moves" }));
+await tap(page.locator("label", { hasText: "Allow takebacks" }));
+
+// 6. No players: the computer against itself, at each end of the strength scale -------------
+console.log("6. No players (computer against computer)");
+for (const strength of ["0", "8"]) {
+  await tap(page.locator("button", { hasText: new RegExp(`^${strength}$`) }).last());
+  const tallyBefore = (await read()).tally.reduce((a, b) => a + b, 0);
+  await tap(button("0"));
+  const t0 = Date.now();
+  let moves = 0;
+  let last = key(await read());
+  let slowest = 0;
+  let lastChange = Date.now();
+  for (;;) {
+    s = await read();
+    const k = key(s);
+    if (k !== last) {
+      moves += 1;
+      slowest = Math.max(slowest, Date.now() - lastChange);
+      lastChange = Date.now();
+      last = k;
+    }
+    if (s.text.includes("How many players?") || Date.now() - t0 > 240000) break;
+    await sleep(50);
+  }
+  const over = s.text.includes("How many players?");
+  const tallyAfter = s.tally.reduce((a, b) => a + b, 0);
+  check(
+    `strength ${strength}: the game ends and is counted`,
+    over && tallyAfter === tallyBefore + 1,
+    `${moves} moves in ${Math.round((Date.now() - t0) / 1000)} s, tally ${s.tally}`,
+  );
+  console.log(
+    `        ${moves} moves in ${Math.round((Date.now() - t0) / 1000)} s; slowest move ${slowest} ms `
+      + `(includes the 500 ms pause); tally ${s.tally.join(" ")}`,
+  );
+  await tap(button("Quit")); // back to setup, where the settings are
+}
+await tap(page.locator("button", { hasText: /^3$/ }).last());
+
+// 7. Nothing went wrong on the page ----------------------------------------------------------
+console.log("7. Errors");
+check("no page errors or console errors", errors.length === 0, errors.join(" | "));
+
+await browser.close();
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed === 0 ? 0 : 1);
