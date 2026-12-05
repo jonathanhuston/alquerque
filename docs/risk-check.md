@@ -423,3 +423,7 @@ Later on 5 December 2026, at Jonathan's word: `swift-board` was merged into `mai
 fast-forward (`938cf8a` to `4873969`, three commits). On `main`: `gleam test` 58 passed,
 format check clean, working tree clean. `main` is three commits ahead of `origin/main`; not
 pushed, `dist/` not rebuilt, nothing deployed, and the branch `swift-board` left in place.
+
+Later the same day, at his word: `main` pushed to `origin` (`938cf8a..4873969`) and the local
+branch `swift-board` deleted; it was never on the remote. `dist/` still not rebuilt and
+nothing deployed from here.
