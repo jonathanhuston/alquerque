@@ -39,26 +39,36 @@ pub fn new_game() -> GameState {
   )
 }
 
+/// How a game stands when `stuck`, the side to move, cannot move. The other
+/// side has won if `stuck` has no pieces left, or if the other side could
+/// itself still move; if neither side can move, the game is a draw
+/// (`Error(Nil)`).
+pub fn result_when_stuck(board: Board, stuck: Player) -> Result(Player, Nil) {
+  let other = player.opponent(stuck)
+  case board.count_pieces(board, stuck), move.generate_all_moves(board, other) {
+    0, _ -> Ok(other)
+    _, [] -> Error(Nil)
+    _, _ -> Ok(other)
+  }
+}
+
+/// The phase once `mover` has finished a move: the game goes on if the other
+/// side can move, and is over if it cannot.
+fn phase_after_move(board: Board, mover: Player) -> Phase {
+  let next = player.opponent(mover)
+  case move.generate_all_moves(board, next) {
+    [] -> GameOver(result_when_stuck(board, next))
+    _ -> Playing
+  }
+}
+
 /// Apply a full move, switch turns, check for game over
 pub fn apply_move(state: GameState, m: Move) -> GameState {
   let entry = HistoryEntry(state.board, state.current_player, state.phase)
   let new_board = move.apply_move(state.board, m)
   let next_player = player.opponent(state.current_player)
 
-  // Check game over
-  let next_moves = move.generate_all_moves(new_board, next_player)
-  let phase = case next_moves {
-    [] -> {
-      // Next player has no moves - current player wins
-      // But also check if next player has any pieces
-      let next_count = board.count_pieces(new_board, next_player)
-      case next_count {
-        0 -> GameOver(Ok(state.current_player))
-        _ -> GameOver(Ok(state.current_player))
-      }
-    }
-    _ -> Playing
-  }
+  let phase = phase_after_move(new_board, state.current_player)
 
   GameState(
     board: new_board,
@@ -84,11 +94,7 @@ pub fn apply_jump_segment(
     [] -> {
       // No more jumps, finalize turn
       let next_player = player.opponent(state.current_player)
-      let next_moves = move.generate_all_moves(new_board, next_player)
-      let phase = case next_moves {
-        [] -> GameOver(Ok(state.current_player))
-        _ -> Playing
-      }
+      let phase = phase_after_move(new_board, state.current_player)
       GameState(
         ..state,
         board: new_board,
@@ -120,11 +126,7 @@ pub fn begin_jump(state: GameState, seg: move.JumpSegment) -> GameState {
   case continuation_jumps {
     [] -> {
       let next_player = player.opponent(state.current_player)
-      let next_moves = move.generate_all_moves(new_board, next_player)
-      let phase = case next_moves {
-        [] -> GameOver(Ok(state.current_player))
-        _ -> Playing
-      }
+      let phase = phase_after_move(new_board, state.current_player)
       GameState(
         board: new_board,
         current_player: next_player,
@@ -216,6 +218,8 @@ pub fn evaluate(board: Board) -> Float {
         list.length(move.generate_all_moves(board, Light)),
         list.length(move.generate_all_moves(board, Dark))
       {
+        // Neither side can move: a draw
+        0, 0 -> 0.0
         0, _ -> -1000.0
         _, 0 -> 1000.0
         _, _ -> 0.0

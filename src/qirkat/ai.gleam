@@ -82,8 +82,12 @@ fn alphabeta(
       let moves = move.generate_all_moves(board, player)
       case moves {
         [] ->
-          // No moves = loss for current player
-          neg_infinity +. 1.0
+          // The side to move cannot move: it has lost, unless the other
+          // side cannot move either, which is a draw
+          case game.result_when_stuck(board, player) {
+            Ok(_) -> neg_infinity +. 1.0
+            Error(_) -> 0.0
+          }
         _ -> alphabeta_loop(board, player, moves, depth, alpha, beta)
       }
     }

@@ -17,7 +17,7 @@ original handoff is `docs/handoff-2026-12-04.md`.
 - **Step 2 has not started and must not start unasked:** ask Jonathan which of the Swift app's
   features he wants (settings, Stories and Help, a menu, saving between launches; the list is in
   the handoff). It gets the full treatment: brainstorm, spec, plan, then code. The Swift source
-  (`jonathanhuston/qirkat`, private) is not in this folder's parent; ask him to copy it in.
+  (`jonathanhuston/qirkat`, private) is in `../Qirkat`.
 
 ## Commands
 
@@ -42,7 +42,7 @@ bundle format and the binary's name are set per platform in `src-tauri/tauri.mac
 
 ## Layout
 
-- `src/`, `test/`, `manifest.toml`: copied from `../Qirkat Gleam/qirkat` at `751802c`
+- `src/`, `test/`, `manifest.toml`: copied from `../Qirkat Gleam/qirkat` at `4873969`
   (its branch `swift-board`, not yet on its `main` on 5 December 2026), byte for byte; see
   "Carrying fixes across". `src/qirkat.gleam` starts Lustre on `#app`; `qirkat/model` is the `Model`,
   `Msg` and `update`; `game`, `board`, `move`, `position`, `player` are the rules; `ai` is the
@@ -135,10 +135,16 @@ or the controls breaks `dev/play.mjs`, the script is what changes.
   until the piece steps on or jumps. This is what makes a game between two computers end;
   before it, at strength 8, they shuffled sideways and back without end.
   `test/no_stepping_back_test.gleam` and section 6 of `dev/play.mjs` hold it to this.
-- **Two differences from the Swift app's rules remain**, both reported to Jonathan and left:
-  when neither side can move the Swift app scores a draw, and here the side that moved last
-  wins; and the Swift app's table of last positions keeps a captured piece's entry, so a piece
-  that later jumps onto that point inherits its bar, which is not copied.
+- **When the side to move cannot move**, the side that just moved wins if it could itself
+  still move, and the game is a draw if neither can (since `4873969`, as in the Swift app;
+  `game.result_when_stuck`, `test/draw_test.gleam`). A side with no pieces has lost either
+  way. The tally's third counter counts the draws.
+- **One difference from the Swift app's rules remains, on purpose**: the Swift app's table of
+  last positions keeps a captured piece's entry, so a piece that later jumps onto that point
+  inherits its bar. Here the bar goes with the piece. The Swift side of it is written up in
+  `../Qirkat/KNOWN-ISSUES.md`.
+- **`../Qirkat` is the Swift app's repository**, there since 5 December 2026. Read it freely;
+  change nothing in it unless Jonathan asks (so far: that one note, at his request).
 - **`npm run dev` needs port 1234 free**: `tauri dev` starts its own `lustre/dev start`, so stop
   `npm run web` first. Killing `tauri dev` can leave the `gleam run -m lustre/dev start` process
   (and its `beam.smp`) holding the port; kill those too.

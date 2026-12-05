@@ -360,3 +360,59 @@ Two places where the Swift app's rules still differ, neither copied, both for Jo
 
 By eye, in the app, with Show valid moves on: step a piece sideways, let the other side move,
 and the blue line back to where it came from is not there; clicking that point does nothing.
+
+## Draws, and a note for the Swift app: 5 December 2026
+
+Jonathan: "yes, add draws, and make a note about the Swift app oversight in the Qirkat folder
+(.md doc)."
+
+### Draws, in Qirkat Gleam
+
+A third commit on the local branch `swift-board`, `4873969`; nothing pushed or deployed,
+`dist/` not rebuilt.
+
+- `game.result_when_stuck(board, stuck)`: when the side to move cannot move, the other side
+  wins if `stuck` has no pieces or the other side could itself still move, and otherwise the
+  game is a draw. This is the Swift app's `checkForWinner`. `phase_after_move` uses it in the
+  three places a move ends (`apply_move`, `apply_jump_segment`, `begin_jump`), which each had
+  their own copy of "the mover wins".
+- The search (`ai.alphabeta`) scores a side to move with no moves as lost, or as level if the
+  other side cannot move either; `game.evaluate` scores a position where neither side can
+  move as level (it scored it as a win for Dark). So the computer takes a win in preference
+  to a draw.
+- `model` and the views were already written for a draw (`GameOver(Error(Nil))` adds one to
+  `draws` and shows "Draw"); nothing could reach it before.
+- `test/draw_test.gleam`, 7 tests, written first: 5 failed without the change (a draw by a
+  step, a draw by a jump made hop by hop, the tally, the computer preferring the win, the
+  level score). The other two, that the side which can still move wins and that taking the
+  last piece wins even with no move left, passed before and after.
+
+`gleam test`: 58 passed. `gleam format --check src test`: clean. No compiler warnings. Its
+README gives the draw under Playing and says the tally counts draws.
+
+### In Alquerque
+
+| Check | Result | How it was checked |
+|---|---|---|
+| Copy | **Pass** | `rsync` from the clean `swift-board` tree at `4873969`; `diff -r` of `src` and `test`: no difference. |
+| `gleam test`, format | **Pass** | 58 passed; clean. |
+| `dev/play.mjs` | **Pass** | 103 checks, 0 failed, against `dist/`; the two computer games end as before (41 and 33 moves). No game in it ends in a draw, so the page's "Draw" and the third counter are covered by the Gleam tests only, not seen in a browser. |
+| `npm run build`, launch | **Pass by program; not yet checked by eye** | Bundle rebuilt and launched. |
+
+### The note in the Swift app's folder
+
+`../Qirkat/KNOWN-ISSUES.md`, a new file at the root of the Swift repository, outside `Docs/`
+(which is the app's published documentation). Not committed there: that repository is his.
+It describes the leftover `lastPositions` entry of a captured piece, with an example.
+
+The example was run, not only read: the app's `GlobalDefinitions.swift`, `BoardSetup.swift`
+and `BoardState.swift`, unchanged, compiled with `swiftc` and a short driver in a scratch
+folder. A Light piece that jumps onto (2,2), where a captured piece had stepped from (2,1),
+is offered (1,1) (1,2) (1,3) (2,3); the same position set down with no history offers (2,1)
+as well. A one-line fix (clear the captured point's entry in `makeMove`) was tried on a copy
+of `BoardState.swift` in the same scratch folder, where it makes the two agree. The Swift
+source was not changed, and the app was not built.
+
+A slip in this round: the script that wrote these notes stopped on a text that did not match,
+and the commit went ahead without them; the notes were added and the commit amended (it had
+not left this machine).
