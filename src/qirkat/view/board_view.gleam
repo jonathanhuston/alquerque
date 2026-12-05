@@ -6,7 +6,7 @@ import lustre/attribute.{attribute}
 import lustre/element.{type Element}
 import lustre/element/svg
 import lustre/event
-import qirkat/board.{type Board, Piece}
+import qirkat/board.{type Board}
 import qirkat/move.{type Move}
 import qirkat/player.{Dark, Light}
 import qirkat/position.{type Position, Position}
@@ -148,7 +148,7 @@ fn render_pieces(
 ) -> List(Element(msg)) {
   dict.fold(board, [], fn(acc, pos, piece) {
     let #(x, y) = pos_to_xy(pos)
-    let Piece(owner) = piece
+    let owner = piece.owner
     let is_selected = case selected {
       Ok(sel) -> sel == pos
       Error(_) -> False

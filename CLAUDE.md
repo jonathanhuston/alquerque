@@ -42,7 +42,7 @@ bundle format and the binary's name are set per platform in `src-tauri/tauri.mac
 
 ## Layout
 
-- `src/`, `test/`, `manifest.toml`: copied from `../Qirkat Gleam/qirkat` at `40c939c`
+- `src/`, `test/`, `manifest.toml`: copied from `../Qirkat Gleam/qirkat` at `751802c`
   (its branch `swift-board`, not yet on its `main` on 5 December 2026), byte for byte; see
   "Carrying fixes across". `src/qirkat.gleam` starts Lustre on `#app`; `qirkat/model` is the `Model`,
   `Msg` and `update`; `game`, `board`, `move`, `position`, `player` are the rules; `ai` is the
@@ -130,9 +130,15 @@ or the controls breaks `dev/play.mjs`, the script is what changes.
 - **A jump of several hops is hinted as one blue line** from where it starts to where it ends,
   which need not lie along a line of the board, though it is played one hop at a time.
   `dev/play.mjs` finds the first hop by trying the points two away.
-- **A game between two computers need not end.** The game has no rule against going back and
-  forth (the Swift app has one), and at strength 8 on this board it goes round in circles;
-  `dev/play.mjs` stops watching after 60 moves.
+- **A piece may not step straight back** to the point it last stepped from, as in the Swift
+  app (since `751802c`): the board remembers it in the piece itself, `Stepped(owner, from)`,
+  until the piece steps on or jumps. This is what makes a game between two computers end;
+  before it, at strength 8, they shuffled sideways and back without end.
+  `test/no_stepping_back_test.gleam` and section 6 of `dev/play.mjs` hold it to this.
+- **Two differences from the Swift app's rules remain**, both reported to Jonathan and left:
+  when neither side can move the Swift app scores a draw, and here the side that moved last
+  wins; and the Swift app's table of last positions keeps a captured piece's entry, so a piece
+  that later jumps onto that point inherits its bar, which is not copied.
 - **`npm run dev` needs port 1234 free**: `tauri dev` starts its own `lustre/dev start`, so stop
   `npm run web` first. Killing `tauri dev` can leave the `gleam run -m lustre/dev start` process
   (and its `beam.smp`) holding the port; kill those too.

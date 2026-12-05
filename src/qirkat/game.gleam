@@ -74,10 +74,7 @@ pub fn apply_jump_segment(
   state: GameState,
   seg: move.JumpSegment,
 ) -> GameState {
-  let new_board =
-    state.board
-    |> board.move_piece(seg.from, seg.to)
-    |> board.remove(seg.over)
+  let new_board = board.jump_piece(state.board, seg.from, seg.over, seg.to)
 
   // Check if more jumps are available from the landing position
   let continuation_jumps =
@@ -115,10 +112,7 @@ pub fn apply_jump_segment(
 /// Start a multi-jump: apply the first segment, save history entry
 pub fn begin_jump(state: GameState, seg: move.JumpSegment) -> GameState {
   let entry = HistoryEntry(state.board, state.current_player, state.phase)
-  let new_board =
-    state.board
-    |> board.move_piece(seg.from, seg.to)
-    |> board.remove(seg.over)
+  let new_board = board.jump_piece(state.board, seg.from, seg.over, seg.to)
 
   let continuation_jumps =
     move.immediate_jumps(new_board, seg.to, state.current_player)

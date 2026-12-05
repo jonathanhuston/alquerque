@@ -300,3 +300,63 @@ search.
 
 By eye, in the app: the board has one diagonal in each square, as in the Swift app's
 screenshots; a piece on a point with no diagonal offers no diagonal move.
+
+## No stepping straight back: 5 December 2026
+
+Jonathan: "add the Swift app's no-stepping-back rule to both too."
+
+### The rule, as read from the Swift source
+
+`Shared/BoardState.swift` keeps `lastPositions`, one entry for each point: where the piece
+standing there last stepped from. A step sets the entry of the point stepped to and clears
+that of the point left; `validMoves` takes the remembered point out of a piece's steps; a jump
+is never barred and leaves no entry behind for the piece that jumped. The entry lasts as long
+as the piece stays where it is, however many turns. Since steps go forward or sideways only,
+what the rule stops is a sideways step taken straight back. `Game.swift` words it for the
+player as "The piece just moved from there".
+
+### In Qirkat Gleam
+
+One more commit on the local branch `swift-board`, `751802c`, on top of `40c939c`; nothing
+pushed or deployed, `dist/` not rebuilt.
+
+- `board.Piece` has a second form, `Stepped(owner, from)`. `board.step_piece` makes one;
+  `board.jump_piece` leaves a plain `Piece`. They replace `board.move_piece`. Because the
+  memory is in the piece, it goes wherever the board goes: through the search, into the
+  history behind undo and redo, and out again.
+- `move.generate_all_moves` leaves out the step back to `from` (`board.stepped_from`).
+- `test/no_stepping_back_test.gleam`, 11 tests, written first, after a first commit-sized
+  step that added the new form of piece without using it (40 tests still passing). With the
+  rule missing 8 of the 11 failed, among them "a game between computers ends": at depths 1 to
+  3 no such game was over within 400 moves.
+- Its README states the rule under Playing and no longer lists it as something only the app
+  has.
+
+`gleam test`: 51 passed. `gleam format --check src test`: clean. No compiler warnings.
+
+Two places where the Swift app's rules still differ, neither copied, both for Jonathan:
+
+- **A draw.** When the side to move cannot move, the Swift app (`checkForWinner`) gives the
+  game to the side that just moved only if that side could itself move; if neither can, it is
+  a draw. The Gleam game gives it to the side that just moved either way, and never scores a
+  draw. With this rule a side can more easily be left with no move (a lone piece that has
+  stepped into a corner of the far row has none), so the case is a little less remote than it
+  was.
+- **A captured piece's entry.** The Swift app does not clear `lastPositions` for a piece that
+  is captured, and a jump does not write the entry of the point landed on, so a piece that
+  jumps onto a point where a captured piece once stood inherits that piece's bar. That reads
+  as an oversight, and here the bar goes with the piece that earned it
+  (`a_captured_piece_takes_its_bar_with_it_test`).
+
+### In Alquerque
+
+| Check | Result | How it was checked |
+|---|---|---|
+| The new check catches the old rules | **Pass** | Section 6 of `dev/play.mjs` now keeps its own note of where each piece last stepped from during the two computer-against-computer games and fails if a blue line offers that step back. Against the build without the rule, at strength 0: **failed** ("1,1 back to 1,2; 0,0 back to 0,1; ..."). The strength 8 game on that build was stopped by hand, still running; the earlier run had it at 126 moves in four minutes without ending. |
+| Copy | **Pass** | `rsync` from the clean `swift-board` tree at `751802c`; `diff -r` of `src` and `test`: no difference. |
+| `gleam test`, format | **Pass** | 51 passed; clean. |
+| `dev/play.mjs` | **Pass** | 103 checks, 0 failed, against `dist/`. Strength 0: 41 moves, 26 steps watched. Strength 8: the game **ends**, in 33 moves and 22 s, 16 steps watched, slowest move 1.3 s. The check for a no-player game is once more that it ends and is counted. |
+| `npm run build`, launch | **Pass by program; not yet checked by eye** | Bundle rebuilt and launched. |
+
+By eye, in the app, with Show valid moves on: step a piece sideways, let the other side move,
+and the blue line back to where it came from is not there; clicking that point does nothing.

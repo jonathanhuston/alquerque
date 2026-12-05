@@ -27,17 +27,21 @@ fn is_forward_or_sideways(
   dr == forward || dr == 0
 }
 
-/// Generate all step moves for a player (forward/sideways to empty adjacent)
+/// Generate all step moves for a player: forward or sideways to an empty
+/// adjacent point, but not straight back to the point the piece last stepped
+/// from.
 fn generate_steps_for_piece(
   board: Board,
   pos: Position,
   player: Player,
 ) -> List(Move) {
+  let barred = board.stepped_from(board, pos)
   position.neighbors(pos)
   |> list.filter_map(fn(neighbor) {
     case
       board.is_empty(board, neighbor)
       && is_forward_or_sideways(pos, neighbor, player)
+      && barred != Ok(neighbor)
     {
       True -> Ok(Step(pos, neighbor))
       False -> Error(Nil)
@@ -146,7 +150,7 @@ pub fn immediate_jumps(
 /// Apply a complete move to the board, returning the new board
 pub fn apply_move(board: Board, m: Move) -> Board {
   case m {
-    Step(from, to) -> board.move_piece(board, from, to)
+    Step(from, to) -> board.step_piece(board, from, to)
     Jump(segments) -> apply_jump_segments(board, segments)
   }
 }
@@ -155,10 +159,7 @@ fn apply_jump_segments(board: Board, segments: List(JumpSegment)) -> Board {
   case segments {
     [] -> board
     [seg, ..rest] -> {
-      let new_board =
-        board
-        |> board.move_piece(seg.from, seg.to)
-        |> board.remove(seg.over)
+      let new_board = board.jump_piece(board, seg.from, seg.over, seg.to)
       apply_jump_segments(new_board, rest)
     }
   }

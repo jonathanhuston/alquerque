@@ -4,7 +4,11 @@ import qirkat/player.{type Player, Dark, Light}
 import qirkat/position.{type Position, Position}
 
 pub type Piece {
+  /// A piece that may step along any line open to it.
   Piece(owner: Player)
+  /// A piece whose last move was a step from `from`. It may not step
+  /// straight back there (see `step_piece`).
+  Stepped(owner: Player, from: Position)
 }
 
 pub type Board =
@@ -52,7 +56,7 @@ pub fn is_empty(board: Board, pos: Position) -> Bool {
 
 pub fn is_occupied_by(board: Board, pos: Position, player: Player) -> Bool {
   case dict.get(board, pos) {
-    Ok(Piece(owner)) -> owner == player
+    Ok(piece) -> piece.owner == player
     Error(_) -> False
   }
 }
@@ -65,10 +69,36 @@ pub fn remove(board: Board, pos: Position) -> Board {
   dict.delete(board, pos)
 }
 
-pub fn move_piece(board: Board, from: Position, to: Position) -> Board {
+/// Step the piece at `from` to `to`. The piece remembers where it came from:
+/// it may not step straight back there while it stays on `to`.
+pub fn step_piece(board: Board, from: Position, to: Position) -> Board {
   case dict.get(board, from) {
-    Ok(piece) -> board |> remove(from) |> set(to, piece)
+    Ok(piece) -> board |> remove(from) |> set(to, Stepped(piece.owner, from))
     Error(_) -> board
+  }
+}
+
+/// Jump the piece at `from` over the piece at `over` to `to`, capturing it.
+/// A piece that has jumped is free to step along any line again.
+pub fn jump_piece(
+  board: Board,
+  from: Position,
+  over: Position,
+  to: Position,
+) -> Board {
+  case dict.get(board, from) {
+    Ok(piece) ->
+      board |> remove(from) |> remove(over) |> set(to, Piece(piece.owner))
+    Error(_) -> board
+  }
+}
+
+/// The point the piece at `pos` may not step to: where its last move, if it
+/// was a step, came from.
+pub fn stepped_from(board: Board, pos: Position) -> Result(Position, Nil) {
+  case dict.get(board, pos) {
+    Ok(Stepped(_, from)) -> Ok(from)
+    _ -> Error(Nil)
   }
 }
 

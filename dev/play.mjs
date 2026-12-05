@@ -378,12 +378,14 @@ await tap(page.locator("label", { hasText: "Show valid moves" }));
 await tap(page.locator("label", { hasText: "Allow takebacks" }));
 
 // 6. No players: the computer against itself, at each end of the strength scale -------------
-// The game has no rule against going back and forth (the Swift app has one), so a game
-// between two computers need not end: at strength 8 on this board it goes round in circles.
-// The check is that the game ends and is counted, or is still being played after LONG moves
-// with no move taking more than STUCK ms.
-const LONG = 60;
-const STUCK = 60000;
+// A piece may not step straight back to the point it last stepped from (the Swift app's
+// rule), which is what makes a game between two computers end. While the games run, the
+// script keeps its own note of where each piece last stepped from and checks that no blue
+// line ever offers that step back. The computer moves at most twice a second and the page
+// is read every 50 ms, so each change seen is one move.
+const STUCK = 90000; // no move for this long, or this many moves, and the game is not ending
+const TOO_LONG = 400;
+const adjacent = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) === 1;
 console.log("6. No players (computer against computer)");
 for (const strength of ["0", "8"]) {
   await tap(page.locator("button", { hasText: new RegExp(`^${strength}$`) }).last());
@@ -391,9 +393,14 @@ for (const strength of ["0", "8"]) {
   await tap(button("0"));
   const t0 = Date.now();
   let moves = 0;
-  let last = key(await read());
+  let steps = 0;
+  s = await read();
+  let last = key(s);
+  let before = s.pieces;
   let slowest = 0;
   let lastChange = Date.now();
+  const cameFrom = new Map(); // "row,col" of a piece -> the point it last stepped from
+  const steppedBack = [];
   for (;;) {
     s = await read();
     const k = key(s);
@@ -402,17 +409,37 @@ for (const strength of ["0", "8"]) {
       slowest = Math.max(slowest, Date.now() - lastChange);
       lastChange = Date.now();
       last = k;
+      const has = (list, p) => list.some((q) => q.owner === p.owner && `${q.at}` === `${p.at}`);
+      const gone = before.filter((p) => !has(s.pieces, p));
+      const come = s.pieces.filter((p) => !has(before, p));
+      for (const p of gone) cameFrom.delete(`${p.at}`);
+      for (const p of come) cameFrom.delete(`${p.at}`);
+      if (gone.length === 1 && come.length === 1 && adjacent(gone[0].at, come[0].at)) {
+        cameFrom.set(`${come[0].at}`, `${gone[0].at}`);
+        steps += 1;
+      }
+      before = s.pieces;
+    }
+    for (const h of s.hints) {
+      if (adjacent(h.from, h.to) && cameFrom.get(`${h.from}`) === `${h.to}`) {
+        steppedBack.push(`${h.from} back to ${h.to}`);
+      }
     }
     if (s.text.includes("How many players?")) break;
-    if (moves >= LONG || Date.now() - lastChange > STUCK) break;
+    if (moves >= TOO_LONG || Date.now() - lastChange > STUCK) break;
     await sleep(50);
   }
   const over = s.text.includes("How many players?");
   const tallyAfter = s.tally.reduce((a, b) => a + b, 0);
   check(
-    `strength ${strength}: the game ${over ? "ends and is counted" : `is still going after ${LONG} moves`}`,
-    over ? tallyAfter === tallyBefore + 1 : moves >= LONG,
+    `strength ${strength}: the game ends and is counted`,
+    over && tallyAfter === tallyBefore + 1,
     `${moves} moves in ${Math.round((Date.now() - t0) / 1000)} s, tally ${s.tally}`,
+  );
+  check(
+    `strength ${strength}: no piece is offered the step straight back (${steps} steps watched)`,
+    steppedBack.length === 0 && steps > 0,
+    [...new Set(steppedBack)].slice(0, 5).join("; "),
   );
   console.log(
     `        ${moves} moves in ${Math.round((Date.now() - t0) / 1000)} s; slowest move ${slowest} ms `
