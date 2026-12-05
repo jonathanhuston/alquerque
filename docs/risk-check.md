@@ -416,3 +416,10 @@ source was not changed, and the app was not built.
 A slip in this round: the script that wrote these notes stopped on a text that did not match,
 and the commit went ahead without them; the notes were added and the commit amended (it had
 not left this machine).
+
+### Merged in Qirkat Gleam
+
+Later on 5 December 2026, at Jonathan's word: `swift-board` was merged into `main` there by
+fast-forward (`938cf8a` to `4873969`, three commits). On `main`: `gleam test` 58 passed,
+format check clean, working tree clean. `main` is three commits ahead of `origin/main`; not
+pushed, `dist/` not rebuilt, nothing deployed, and the branch `swift-board` left in place.

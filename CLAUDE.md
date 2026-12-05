@@ -43,7 +43,8 @@ bundle format and the binary's name are set per platform in `src-tauri/tauri.mac
 ## Layout
 
 - `src/`, `test/`, `manifest.toml`: copied from `../Qirkat Gleam/qirkat` at `4873969`
-  (its branch `swift-board`, not yet on its `main` on 5 December 2026), byte for byte; see
+  (on its `main` since 5 December 2026, three commits ahead of `origin/main` when merged),
+  byte for byte; see
   "Carrying fixes across". `src/qirkat.gleam` starts Lustre on `#app`; `qirkat/model` is the `Model`,
   `Msg` and `update`; `game`, `board`, `move`, `position`, `player` are the rules; `ai` is the
   search; `view`, `view/board_view`, `view/controls_view` draw with inline styles and SVG;
