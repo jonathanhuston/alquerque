@@ -511,3 +511,21 @@ repositories: <https://jonathanhuston.github.io/alquerque/>. The first build fin
 error. The README is the front page; `docs/risk-check.md` (linked from it), `CLAUDE.md` and
 the spec are served as pages too, and the source files as they are. The handoff's address
 answers 404.
+
+### The repository recreated
+
+Still 5 December 2026, at his word, so that the old commits would be gone for certain. The
+sign-in here may not delete repositories (GitHub answered 403 and named the missing
+`delete_repo` scope), so he deleted `jonathanhuston/alquerque` himself. Then, from here: the
+repository created again, public, with the same description; `main` and the tag `v0.1.0`
+pushed; the release published again from the same image and notes; Pages enabled again.
+
+| Check | Result | How it was checked |
+|---|---|---|
+| Old commits | **Gone** | Each of the twelve hashes the history had before the rewrite, asked of GitHub's API: "No commit found". |
+| Fresh clone | **Pass** | 15 commits; none holds the handoff or its text. |
+| Release | **Pass** | `v0.1.0`, not a draft, `Alquerque-0.1.0.dmg`, 3,377,433 bytes; downloaded back, the same SHA-256 as before (`9d57b7b5...5d219c`). Its published date is now this evening's and its download count starts again. |
+| Pages | **Pass** | Built without error from `main`; the front page and the risk check answer 200, the handoff's address 404. |
+
+The history as it was before the rewrite now exists only on this Mac: in the bundle in
+`release/` and, until git prunes it, in the local repository's own leftovers.
