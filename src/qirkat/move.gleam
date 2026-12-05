@@ -14,7 +14,11 @@ pub type JumpSegment {
 }
 
 /// Check if a step direction is forward or sideways (not backward)
-fn is_forward_or_sideways(from: Position, to: Position, player: Player) -> Bool {
+fn is_forward_or_sideways(
+  from: Position,
+  to: Position,
+  player: Player,
+) -> Bool {
   let dr = to.row - from.row
   let forward = player.forward_direction(player)
   // Forward: dr matches forward direction
@@ -92,13 +96,10 @@ fn find_jump_chains(
           |> board.remove(seg.from)
           |> board.remove(seg.over)
           |> board.set(seg.to, Piece(player))
-        find_jump_chains(
-          new_board,
-          seg.to,
-          player,
-          new_captured,
-          [seg, ..chain_so_far],
-        )
+        find_jump_chains(new_board, seg.to, player, new_captured, [
+          seg,
+          ..chain_so_far
+        ])
       })
   }
 }

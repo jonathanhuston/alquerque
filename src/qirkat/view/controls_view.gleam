@@ -12,26 +12,20 @@ pub type Scores {
 }
 
 pub fn render_score_bar(scores: Scores) -> Element(msg) {
-  html.div(
-    [attribute("style", score_bar_style())],
-    [
-      render_score_dot(Light),
-      html.span(
-        [attribute("style", "color: #D2B48C; margin: 0 6px;")],
-        [element.text(int.to_string(scores.light_wins))],
-      ),
-      render_score_dot(Dark),
-      html.span(
-        [attribute("style", "color: #A0522D; margin: 0 6px;")],
-        [element.text(int.to_string(scores.dark_wins))],
-      ),
-      render_half_dot(),
-      html.span(
-        [attribute("style", "color: #888; margin: 0 6px;")],
-        [element.text(int.to_string(scores.draws))],
-      ),
-    ],
-  )
+  html.div([attribute("style", score_bar_style())], [
+    render_score_dot(Light),
+    html.span([attribute("style", "color: #D2B48C; margin: 0 6px;")], [
+      element.text(int.to_string(scores.light_wins)),
+    ]),
+    render_score_dot(Dark),
+    html.span([attribute("style", "color: #A0522D; margin: 0 6px;")], [
+      element.text(int.to_string(scores.dark_wins)),
+    ]),
+    render_half_dot(),
+    html.span([attribute("style", "color: #888; margin: 0 6px;")], [
+      element.text(int.to_string(scores.draws)),
+    ]),
+  ])
 }
 
 fn render_score_dot(player: Player) -> Element(msg) {
@@ -98,45 +92,31 @@ pub fn render_setup_controls(
   on_two: msg,
   on_quit: msg,
 ) -> Element(msg) {
-  html.div(
-    [attribute("style", "text-align: center; padding: 8px 0;")],
-    [
-      html.div(
-        [attribute("style", button_row_style())],
-        [
-          render_cell_button("0", on_zero),
-          render_cell_button("1", on_one),
-          render_cell_button("2", on_two),
-          render_cell_button_last("Quit", on_quit),
-        ],
-      ),
-      html.div(
-        [attribute("style", prompt_style())],
-        [element.text("How many players?")],
-      ),
-    ],
-  )
+  html.div([attribute("style", "text-align: center; padding: 8px 0;")], [
+    html.div([attribute("style", button_row_style())], [
+      render_cell_button("0", on_zero),
+      render_cell_button("1", on_one),
+      render_cell_button("2", on_two),
+      render_cell_button_last("Quit", on_quit),
+    ]),
+    html.div([attribute("style", prompt_style())], [
+      element.text("How many players?"),
+    ]),
+  ])
 }
 
 // --- Choose side: [light-circle] [dark-circle] + "Choose your side" ---
 
 pub fn render_choose_side(on_light: msg, on_dark: msg) -> Element(msg) {
-  html.div(
-    [attribute("style", "text-align: center; padding: 8px 0;")],
-    [
-      html.div(
-        [attribute("style", button_row_style())],
-        [
-          render_circle_button(Light, on_light, cell_button_style()),
-          render_circle_button(Dark, on_dark, cell_button_last_style()),
-        ],
-      ),
-      html.div(
-        [attribute("style", prompt_style())],
-        [element.text("Choose your side")],
-      ),
-    ],
-  )
+  html.div([attribute("style", "text-align: center; padding: 8px 0;")], [
+    html.div([attribute("style", button_row_style())], [
+      render_circle_button(Light, on_light, cell_button_style()),
+      render_circle_button(Dark, on_dark, cell_button_last_style()),
+    ]),
+    html.div([attribute("style", prompt_style())], [
+      element.text("Choose your side"),
+    ]),
+  ])
 }
 
 fn render_circle_button(
@@ -199,13 +179,10 @@ pub fn render_playing_controls(
         True -> render_arrow("\u{2190}", on_undo, can_undo)
         False -> element.none()
       },
-      html.div(
-        [attribute("style", button_row_style())],
-        [
-          render_cell_button("Resign", on_resign),
-          render_cell_button_last("Quit", on_quit),
-        ],
-      ),
+      html.div([attribute("style", button_row_style())], [
+        render_cell_button("Resign", on_resign),
+        render_cell_button_last("Quit", on_quit),
+      ]),
       case allow_takebacks {
         True -> render_arrow("\u{2192}", on_redo, can_redo)
         False -> element.none()
@@ -246,36 +223,31 @@ pub fn render_turn_indicator(current_player: Player) -> Element(msg) {
     Light -> #("#D2B48C", "#A89060")
     Dark -> #("#A0522D", "#7A3B1E")
   }
-  html.div(
-    [attribute("style", "text-align: center; padding: 8px 0;")],
-    [
-      svg.svg(
-        [
-          attribute("width", "16"),
-          attribute("height", "16"),
-          attribute("viewBox", "0 0 16 16"),
-          attribute("style", "vertical-align: middle;"),
-        ],
-        [
-          svg.circle([
-            attribute("cx", "8"),
-            attribute("cy", "8"),
-            attribute("r", "6"),
-            attribute("fill", fill),
-            attribute("stroke", stroke),
-            attribute("stroke-width", "1.5"),
-          ]),
-        ],
-      ),
-    ],
-  )
+  html.div([attribute("style", "text-align: center; padding: 8px 0;")], [
+    svg.svg(
+      [
+        attribute("width", "16"),
+        attribute("height", "16"),
+        attribute("viewBox", "0 0 16 16"),
+        attribute("style", "vertical-align: middle;"),
+      ],
+      [
+        svg.circle([
+          attribute("cx", "8"),
+          attribute("cy", "8"),
+          attribute("r", "6"),
+          attribute("fill", fill),
+          attribute("stroke", stroke),
+          attribute("stroke-width", "1.5"),
+        ]),
+      ],
+    ),
+  ])
 }
 
 // --- Game over message ---
 
-pub fn render_game_over_message(
-  winner: Result(Player, Nil),
-) -> Element(msg) {
+pub fn render_game_over_message(winner: Result(Player, Nil)) -> Element(msg) {
   case winner {
     Ok(player) -> {
       let #(stroke_color, text_color) = case player {
@@ -351,16 +323,12 @@ pub fn render_settings(
       ),
     ],
     [
-      html.div(
-        [attribute("style", "margin-bottom: 12px;")],
-        [
-          html.span(
-            [attribute("style", "color: #998060; margin-right: 8px;")],
-            [element.text("AI Strength")],
-          ),
-          render_strength_selector(ai_strength, on_strength),
-        ],
-      ),
+      html.div([attribute("style", "margin-bottom: 12px;")], [
+        html.span([attribute("style", "color: #998060; margin-right: 8px;")], [
+          element.text("AI Strength"),
+        ]),
+        render_strength_selector(ai_strength, on_strength),
+      ]),
       html.div(
         [
           attribute(
@@ -390,10 +358,9 @@ fn render_strength_selector(
         False ->
           "background: none; color: #998060; border: none; border-right: 1px solid #665540; padding: 3px 8px; cursor: pointer; font-size: 13px;"
       }
-      html.button(
-        [attribute("style", style), event.on_click(on_select(n))],
-        [element.text(int.to_string(n))],
-      )
+      html.button([attribute("style", style), event.on_click(on_select(n))], [
+        element.text(int.to_string(n)),
+      ])
     }),
   )
 }

@@ -5,8 +5,8 @@ import lustre/element/html
 import qirkat/board
 import qirkat/game.{ChooseSide, GameOver, MidJump, Playing, Setup}
 import qirkat/model.{
-  type Model, type Msg, BoardClick, PickSide, Quit, Redo, Resign,
-  SetAiStrength, SetPlayers, ToggleShowMoves, ToggleTakebacks, Undo,
+  type Model, type Msg, BoardClick, PickSide, Quit, Redo, Resign, SetAiStrength,
+  SetPlayers, ToggleShowMoves, ToggleTakebacks, Undo,
 }
 import qirkat/move
 import qirkat/player.{Dark, Light}
@@ -84,12 +84,7 @@ fn render_phase(model: Model) -> Element(Msg) {
 
     GameOver(winner) ->
       html.div([], [
-        board_view.render_board(
-          model.game.board,
-          Error(Nil),
-          [],
-          BoardClick,
-        ),
+        board_view.render_board(model.game.board, Error(Nil), [], BoardClick),
         controls_view.render_setup_controls(
           SetPlayers(0),
           SetPlayers(1),
@@ -103,8 +98,7 @@ fn render_phase(model: Model) -> Element(Msg) {
 
 fn render_playing(model: Model) -> Element(Msg) {
   let valid_moves = case model.show_moves {
-    True ->
-      move.generate_all_moves(model.game.board, model.game.current_player)
+    True -> move.generate_all_moves(model.game.board, model.game.current_player)
     False -> []
   }
 
@@ -133,14 +127,8 @@ fn render_board_with_midjump(
   pos: Position,
   destinations: List(Position),
 ) -> Element(Msg) {
-  let midjump_moves =
-    list.map(destinations, fn(d) { move.Step(pos, d) })
-  board_view.render_board(
-    model.game.board,
-    Ok(pos),
-    midjump_moves,
-    BoardClick,
-  )
+  let midjump_moves = list.map(destinations, fn(d) { move.Step(pos, d) })
+  board_view.render_board(model.game.board, Ok(pos), midjump_moves, BoardClick)
 }
 
 fn can_undo(model: Model) -> Bool {

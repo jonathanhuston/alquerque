@@ -42,8 +42,8 @@ bundle format and the binary's name are set per platform in `src-tauri/tauri.mac
 
 ## Layout
 
-- `src/`, `test/`, `manifest.toml`: copied from `../Qirkat Gleam/qirkat` at `59955f5`,
-  byte for byte. `src/qirkat.gleam` starts Lustre on `#app`; `qirkat/model` is the `Model`,
+- `src/`, `test/`, `manifest.toml`: copied from `../Qirkat Gleam/qirkat` at `48c04ef`,
+  byte for byte (first copied at `59955f5`; see "Carrying fixes across"). `src/qirkat.gleam` starts Lustre on `#app`; `qirkat/model` is the `Model`,
   `Msg` and `update`; `game`, `board`, `move`, `position`, `player` are the rules; `ai` is the
   search; `view`, `view/board_view`, `view/controls_view` draw with inline styles and SVG;
   `qirkat_ffi.mjs` wraps `setTimeout`.
@@ -54,6 +54,25 @@ bundle format and the binary's name are set per platform in `src-tauri/tauri.mac
   and `ios/` folders it also writes).
 - `dev/play.mjs`: the scripted check, Playwright's WebKit.
 - `docs/`: the spec, the risk check, screenshots, the handoff.
+
+## Carrying fixes across
+
+Fixes to the game are made in `../Qirkat Gleam` first (by a session there, or by Jonathan) and
+copied here, never the other way round and never edited here:
+
+```sh
+SRC="../Qirkat Gleam/qirkat"
+git -C "../Qirkat Gleam" status --short          # must be clean: copy committed code only
+rsync -a --delete --exclude .DS_Store "$SRC/src/" src/
+rsync -a --delete --exclude .DS_Store "$SRC/test/" test/
+diff "$SRC/manifest.toml" manifest.toml           # copy it too if it differs
+gleam test && gleam format --check src test
+npm run build:web && npm run play                 # against dist/, as in Commands
+```
+
+`gleam.toml` is not copied: only its `[tools.lustre]` part differs, on purpose. Record the
+commit copied from in Layout above and in the risk check. If a change to `board_view.gleam`
+or the controls breaks `dev/play.mjs`, the script is what changes.
 
 ## Conventions
 
@@ -69,8 +88,7 @@ bundle format and the binary's name are set per platform in `src-tauri/tauri.mac
 - No Rust beyond what `tauri init` generated. Check the web side or an official plugin first.
 - The game's own colours (`#A0522D`, `#D2B48C`, `#4488ff`) stay as they are unless he asks; the
   icon uses the Swift app's (`#87421f`, `#e0c299`, `#b3825c`, `#264db3`).
-- Run `gleam test` before every commit, and `gleam format --check` on any *new* Gleam module.
-  The copied modules fail the format check as they came (see Gotchas) and are left that way.
+- Run `gleam test` and `gleam format --check src test` before every commit.
 - No credentials, team identifier, certificate hash or home-directory paths in any committed
   file.
 - Git on `main`, no remote yet. Creating a GitHub repository, pushing and publishing are
@@ -79,15 +97,10 @@ bundle format and the binary's name are set per platform in `src-tauri/tauri.mac
 
 ## Gotchas met so far
 
-- **`gleam format --check src test` fails on seven copied files** under Gleam 1.19.2, exactly as
-  they are in the original. Formatting them would make every one differ from the original;
-  Jonathan decides (best done in the original first, then copied again).
-- **A computer move outlives the game it was scheduled in.** `model.gleam` schedules the
-  computer with a 500 ms timer and `handle_ai_move` checks only that a game is in progress, not
-  whose turn it is. Undo (or Quit and a new game) inside that half second and the computer plays
-  the move for the side now to move, the human's included. It is in the deployed web version
-  too. Not fixed here (step 1 changes nothing in the game); `dev/play.mjs` waits for the
-  computer's reply before it leaves a game. See the risk check.
+- **The computer's move is a 500 ms timer** (`ffi.after(500, AiMove(revision))`). Since
+  `48c04ef` a move scheduled before the game changed (Undo, Quit, a new game) is dropped;
+  before that it fired anyway and could move the human's pieces. `dev/play.mjs` section 4b
+  holds it to that, and fails against the old code.
 - **The search runs on the page's own thread.** At AI strength 8 one move took about 21 s in
   WebKit here, and the window cannot repaint or take a click meanwhile. Strength 3, the
   default, is instant.

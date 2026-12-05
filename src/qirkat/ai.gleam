@@ -60,8 +60,7 @@ fn find_best_move(
           float.negate(best_score),
         ))
       case score >. best_score {
-        True ->
-          find_best_move(board, player, rest, depth, score, Ok(m))
+        True -> find_best_move(board, player, rest, depth, score, Ok(m))
         False ->
           find_best_move(board, player, rest, depth, best_score, best_move)
       }
@@ -114,8 +113,7 @@ fn alphabeta_loop(
       let new_alpha = float.max(alpha, score)
       case new_alpha >=. beta {
         True -> new_alpha
-        False ->
-          alphabeta_loop(board, player, rest, depth, new_alpha, beta)
+        False -> alphabeta_loop(board, player, rest, depth, new_alpha, beta)
       }
     }
   }

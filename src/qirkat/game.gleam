@@ -102,7 +102,12 @@ pub fn apply_jump_segment(
     }
     _ -> {
       // More jumps available, stay in MidJump
-      GameState(..state, board: new_board, phase: MidJump(seg.to), redo_stack: [])
+      GameState(
+        ..state,
+        board: new_board,
+        phase: MidJump(seg.to),
+        redo_stack: [],
+      )
     }
   }
 }
@@ -183,10 +188,7 @@ pub fn redo(state: GameState) -> GameState {
 
 /// Resign: current player loses
 pub fn resign(state: GameState) -> GameState {
-  GameState(
-    ..state,
-    phase: GameOver(Ok(player.opponent(state.current_player))),
-  )
+  GameState(..state, phase: GameOver(Ok(player.opponent(state.current_player))))
 }
 
 /// Evaluate the board from Light's perspective (positive = good for Light)

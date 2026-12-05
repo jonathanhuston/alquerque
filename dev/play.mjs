@@ -223,9 +223,8 @@ s = await waitFor("the computer (Light) moves first", (t) => t.turn === "dark" &
 check("Dark to move after the computer's opening", s.turn === "dark" && s.hints.length > 0);
 const reply = await humanTurn("dark");
 check("Dark's move is played", reply.before !== reply.after);
-// Let the computer answer before leaving: its move is a 500 ms timer that Quit does not cancel
-// (docs/risk-check.md, "A computer move outlives the game it was scheduled in").
-await waitFor("the computer answers Dark", (t) => t.turn === "dark" && key(t) !== reply.after);
+// Quit at once, with the computer's answer still on its 500 ms timer: section 4 then starts a
+// two-player game that the stale move must not touch.
 await tap(button("Quit"));
 s = await read();
 check("Quit returns to setup, tally kept", s.text.includes("How many players?")
@@ -242,6 +241,49 @@ check("no computer move follows", key(await read()) === two.after);
 two = await humanTurn("dark");
 s = await read();
 check("Dark moves, then it is Light's turn", two.before !== two.after && s.turn === "light");
+await tap(button("Quit"));
+
+// 4b. A computer move scheduled before the game changed is dropped ----------------------------
+// The computer moves 500 ms after it is scheduled. Until qirkat-gleam 48c04ef nothing cancelled
+// that: Undo inside the half second and the computer moved one of the human's pieces; Quit and
+// a two-player game inside it and the computer made a move there.
+console.log("4b. Stale computer moves");
+const QUICK = 400; // the change must land well inside the 500 ms for the check to mean anything
+await tap(button("1"));
+await tap(page.locator("button:has(svg)").first());
+s = await read();
+const fresh = key(s);
+let t0 = Date.now();
+await tap(point(s.hints[0].from));
+await tap(point(s.hints[0].to));
+await tap(button("←"));
+let took = Date.now() - t0;
+s = await read();
+check(`undo straight after a move (${took} ms) restores the position`,
+  took < QUICK && key(s) === fresh && s.turn === "light", `took ${took} ms`);
+await sleep(900);
+s = await read();
+check("the computer's dropped move does not touch the human's pieces",
+  key(s) === fresh && s.turn === "light");
+const again = await humanTurn("light");
+s = await waitFor("the computer still answers the next move",
+  (t) => t.turn === "light" && key(t) !== again.after);
+check("the computer still answers the next move", s.turn === "light" && key(s) !== again.after);
+
+s = await read();
+t0 = Date.now();
+await tap(point(s.hints[0].from));
+await tap(point(s.hints[0].to));
+await tap(button("Quit"));
+await tap(button("2"));
+took = Date.now() - t0;
+s = await read();
+check(`a two-player game started straight after a move (${took} ms) is at the opening`,
+  took < QUICK && key(s) === fresh && s.turn === "light", `took ${took} ms`);
+await sleep(900);
+s = await read();
+check("the computer's dropped move does not play in the two-player game",
+  key(s) === fresh && s.turn === "light");
 await tap(button("Quit"));
 
 // 5. Settings --------------------------------------------------------------------------------

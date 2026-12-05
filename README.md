@@ -86,8 +86,9 @@ If the window is blank or flickers, see <https://v2.tauri.app/develop/debug/linu
 ## Checking it
 
 `npm run play` (with `npm run web` running) plays the page by clicking, in Playwright's WebKit:
-every number of players, both sides, undo, redo, resign, quit, the settings, the tally, and a
-whole computer-against-computer game at the lowest and the highest strength. It needs
+every number of players, both sides, undo, redo, resign, quit, the settings, the tally, a
+computer move overtaken by Undo or a new game, and a whole computer-against-computer game at
+the lowest and the highest strength. It needs
 `npx playwright install webkit` once.
 
 ## How it is built

@@ -67,6 +67,9 @@ anything that changes whose turn it is inside that half second leaves a move tha
   two-player game. This is how it was found: the first run of `dev/play.mjs` failed "no
   computer move follows".
 
+*(Superseded on 5 December 2026: fixed in the original and copied here; see "Fixes carried
+over from Qirkat Gleam" at the end.)*
+
 It is in the copied code, so the deployed web version does the same. **Not fixed**: step 1
 changes nothing in the game, and the fix belongs in the original first. The smallest fix is in
 `handle_ai_move`: do nothing unless `is_computer_turn(model)`. That stops the wrong side being
@@ -118,11 +121,11 @@ the game and so a step 2 question.
 2. **The window size.** At 720 x 860 the game takes about the top two thirds (630 px on the
    setup screen, 540 px while playing) and the rest is black. The page puts the board at the
    top; centring it or making the window shorter are both small changes.
-3. **Formatting.** Run `gleam format src test` in the original (and copy again) or leave both
-   unformatted. Until then `gleam format --check src test` cannot be part of the commit routine
-   here without making seven files differ from the original.
-4. **The stale computer move** and **the blocking search**, above: fix in the original, here,
-   or not at all.
+3. **Formatting.** *(Done on 5 December 2026 in the original, `1b02c73`, and copied here.)*
+4. **The stale computer move.** *(Fixed on 5 December 2026 in the original, `48c04ef`, and
+   copied here.)*
+5. **The blocking search**, above: still as it was, in both copies. Fix in the original, or not
+   at all.
 
 ## Still to be checked by eye
 
@@ -147,3 +150,37 @@ On the ThinkPad: the README's "On Fedora". Then record it here as "Linux trial",
 Desdemona's risk check does: what was run, what passed, how the fonts and the board look under
 WebKitGTK, whether the session was Wayland or X11, whether the launcher shows the icon and the
 name Alquerque.
+
+## Fixes carried over from Qirkat Gleam: 5 December 2026
+
+Jonathan asked for the stale computer move to be fixed and for the port to be checked against
+what had changed in `../Qirkat Gleam` since the copy. By then the original had three commits
+past `59955f5`, made by a session there. Read with `git log` and `git show` only; nothing was
+run or changed in that folder.
+
+| Commit | What it does | What it means here |
+|---|---|---|
+| `1b02c73` Format source with Gleam 1.19.2 and pin CI to it | `gleam format src test` over seven modules, layout only; CI's Gleam version 1.14.0 → 1.19.2 | Copied. `gleam format --check src test` now passes here and is back in the commit routine. The CI file is not part of the copy. |
+| `48c04ef` Drop a computer move that outlives the game it was scheduled in | `Model` gains `revision`, counted up by a new `set_game` on every change to the game; the message is `AiMove(Int)` carrying the revision it was scheduled at; `handle_ai_move` plays only if that still matches and it is the computer's turn. Adds `test/model_test.gleam`, 12 tests of `model.update` | Copied. This is the fix asked for, and it is the fuller of the two sketched above (the turn check and the counter). |
+| `a023d2b` Add README, MIT licence and a screenshot | Repository-level `README.md`, `LICENSE`, `docs/screenshots/playing.png`; removes the stub `qirkat/README.md` | Nothing to copy: no source. It does mean the original now carries an MIT licence and this project has no licence file; Jonathan's call. |
+
+At the time of the copy `main` there was at `48c04ef`, two commits ahead of `origin/main`
+(`59955f5`), and `a023d2b` was on a branch, `readme-and-licence`: none of the three had been
+pushed, so the deployed web version presumably still had the stale move. The working tree was
+clean, and `git diff 48c04ef a023d2b` touches nothing under `qirkat/src` or `qirkat/test`.
+
+Not changed in the original: the search still runs on the page's thread (strength 8 took up to
+25 s for one move in this run), and `gleam.toml`, `manifest.toml` and `qirkat_ffi.mjs` are as
+they were.
+
+| Check | Result | How it was checked |
+|---|---|---|
+| Copy | **Pass** | `rsync -a --delete` of `src/` and `test/`; `diff -r` against the original (ignoring `.DS_Store`): no difference; `manifest.toml` identical. `git status` in `../Qirkat Gleam`: clean after. |
+| `gleam test` | **Pass** | `28 passed, no failures` (16 before; the 12 new ones are `model_test`). |
+| `gleam format --check src test` | **Pass** | No output. |
+| The new checks catch the old code | **Pass** | `dev/play.mjs` gained section 4b and lost its wait before Quit in section 3. Against a build of the source as it was (`git stash`, build, `git stash pop`): 37 passed, **6 failed**, all of them the stale move: "no computer move follows", "Dark moves, then it is Light's turn", and four of the five in 4b. |
+| The fix, in WebKit | **Pass** | Against a build of the copied source: **42 passed, 0 failed**. In 4b the Undo landed 198 ms after the move and the new two-player game 247 ms after it, both well inside the 500 ms; 0.9 s later nothing had moved, and the computer still answered the next move. |
+| `npm run build` | **Pass** | `Alquerque.app` rebuilt (`Finished release profile ... in 19.44s`) and launched; `pgrep` found it. Not checked by eye. |
+
+One more thing for the by-eye list, in the app: play as Light, make a move and press ← at
+once. The piece goes back and stays back, and nothing else moves until you move again.
