@@ -1,6 +1,11 @@
 {
   "mainBinaryName": "Alquerque",
   "bundle": {
-    "targets": ["app"]
+    "targets": [
+      "app"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "13.0"
+    }
   }
 }

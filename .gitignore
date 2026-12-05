@@ -15,3 +15,7 @@ src-tauri/target/
 # hence the exception after it.
 Icon?
 !src-tauri/icons/
+# Signed and notarised builds for release (README, Releasing)
+release/
+*.dmg
+*.zip

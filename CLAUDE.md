@@ -100,11 +100,11 @@ or the controls breaks `dev/play.mjs`, the script is what changes.
 - The game's own colours (`#A0522D`, `#D2B48C`, `#4488ff`) stay as they are unless he asks; the
   icon uses the Swift app's (`#87421f`, `#e0c299`, `#b3825c`, `#264db3`).
 - Run `gleam test` and `gleam format --check src test` before every commit.
-- No credentials, team identifier, certificate hash or home-directory paths in any committed
-  file.
-- Git on `main`, no remote yet. Creating a GitHub repository, pushing and publishing are
-  Jonathan's call each time: prepare, then ask. Commit messages end with a `Co-Authored-By:`
-  trailer.
+- Git on `main`; `origin` is the public <https://github.com/jonathanhuston/alquerque>. Pushing
+  and publishing a release are Jonathan's call each time: prepare, then ask. Commit messages
+  end with a `Co-Authored-By:` trailer.
+- The repository is public and MIT-licensed: no credentials, team identifier, certificate hash
+  or home-directory paths in any committed file (the team identifier is written `<team>`).
 
 ## Gotchas met so far
 
@@ -159,8 +159,13 @@ or the controls breaks `dev/play.mjs`, the script is what changes.
 - **`.gitignore`'s `Icon?`** (for the macOS `Icon\r` file) would also match `src-tauri/icons/`
   because `core.ignorecase` is true; `!src-tauri/icons/` after it keeps the icons tracked.
 - **`csp` is `null`**, as generated. Fine while developing; say so if this is ever distributed.
-- **The Mac build is unsigned** (ad hoc), so it runs only on the Mac that built it. Signing and
-  notarising are in `../desdemona`'s README if ever wanted.
+- **A plain `npm run build` on the Mac is signed ad hoc**, so it runs only on the Mac that
+  built it. A release is signed, notarised and put in a disk image by hand (README,
+  Releasing; the record of 0.1.0 is in the risk check). Signing needs
+  `PATH="/usr/bin:$PATH"` in front, because Anaconda's `xattr` shadows the system's here.
+- **The bundle's minimum macOS is 13.0** (`tauri.macos.conf.json`): the JavaScript uses
+  `Object.hasOwn` and private class fields, which need the WebKit of macOS 12.3 or later, and
+  nothing older than this Mac's system has been tried. The build is arm64 only.
 - **The native window and the installed app cannot be seen from here** (no screen-recording
   permission). Check what a program can, then ask Jonathan to look, saying exactly what to look
   for; the list is at the end of the risk check.
