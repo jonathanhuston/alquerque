@@ -18,3 +18,10 @@ title = "Alquerque"
 
 [[tools.lustre.html.stylesheets]]
 content = "*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; } html, body, #app { background: #000; min-height: 100vh; }"
+
+# Alquerque only: scale the game to fill the window, centred (assets/fit.css, assets/fit.js).
+[[tools.lustre.html.stylesheets]]
+href = "/fit.css"
+
+[[tools.lustre.html.scripts]]
+src = "/fit.js"

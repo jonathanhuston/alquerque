@@ -53,7 +53,9 @@ Items 1 and 2 were met on 4 December 2026. Items 3 and 4 are Jonathan's.
 ## Left open, for Jonathan
 
 - Whether the icon stays as drawn.
-- Whether 720 x 860 suits: the game fills about the top two thirds of it.
+- Whether 720 x 860 suits: the game fills about the top two thirds of it. *(Answered
+  5 December 2026: no. The game now scales to fill the window, centred, and the window is
+  514 x 860; see the risk check.)*
 - Whether to format the copied modules (`gleam format --check` fails on seven of them as they
   came) and whether to fix the stale computer-move timer; both belong in the original first.
   *(Answered 5 December 2026: both were done in the original, `1b02c73` and `48c04ef`, and

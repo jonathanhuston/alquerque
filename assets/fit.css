@@ -1,0 +1,28 @@
+/* Alquerque only (not part of the copied game): the game fills the window and stays centred.
+
+   #app > div is the root the Gleam view draws, at a fixed size (see assets/fit.js, which sets
+   --game-width, --game-height and --fit). It is laid out at that size in the middle of the
+   window and then scaled about its centre, so it is centred both ways at any window size, and
+   the board does not move from one screen to the next. The view's inline min-height of 100vh
+   would stretch the box, hence the !important. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+#app {
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+#app > div {
+  flex: none;
+  width: var(--game-width, 400px);
+  height: var(--game-height, 644px);
+  min-height: 0 !important;
+  transform: scale(var(--fit, 1));
+}

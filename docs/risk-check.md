@@ -184,3 +184,57 @@ they were.
 
 One more thing for the by-eye list, in the app: play as Light, make a move and press ← at
 once. The piece goes back and stays back, and nothing else moves until you move again.
+
+## The game fills the window: 5 December 2026
+
+Jonathan, having seen the app: "not happy with the huge black border around the game board and
+controls", with the Swift app's screenshots (`../Qirkat/Screenshots`, read only) as the model,
+"and make sure it's centered, unlike some of the screenshots".
+
+In those screenshots (1870 x 2520 px) the board runs almost from edge to edge, the tally is
+above it and the buttons and the prompt or turn marker below, with little left over; the
+content sits left of centre. The Gleam view draws the same arrangement but at a fixed 400 px,
+at the top of whatever window it is in.
+
+What was done, with no change to the copied modules:
+
+- `assets/fit.js` sets `--fit` to `min(innerWidth / 400, innerHeight / 644)` on load and on
+  every resize; `assets/fit.css` makes `#app` a centring flex box and gives the view's root
+  the fixed 400 x 644 box, scaled by `--fit` about its centre. 644 is the setup screen, the
+  tallest: its settings end 628.5 px down.
+- `gleam.toml` links both files; Lustre's dev tools serve `assets/` at `/` in development and
+  copy it into `dist/` in the build.
+- The window is 514 x 860 (it was 720 x 860), minimum 300 x 515.
+
+| Check | Result | How it was checked |
+|---|---|---|
+| Inner size of the Mac window | **Measured** | `tauri dev` pointed with `--config` at a one-line page that reports `innerWidth` and `innerHeight` to a local server: a 534 x 860 window gave **534 x 828**. So the configured height includes the 32 px title bar here, and the window was narrowed to 514 so that the web view is 400 : 644. |
+| `dev/play.mjs` | **Pass** | 99 checks, 0 failed, against `dist/`. On each of the four screens, at 514 x 828, 300 x 483, 1100 x 700 and 420 x 900: nothing scrolls or is cut off; the frame's left and right margins are equal, and its top and bottom; it touches the window one way; and the board is where it was on the previous screen. At 514 x 828 the frame touches all four sides and the board is the window's width. |
+| Dev server | **Pass** | `/fit.css` and `/fit.js` answer 200 from `gleam run -m lustre/dev start`; the page loaded in WebKit at 534 x 860 had `--fit` 1.335 and the frame at 0, 0, 534 wide. |
+| Screenshots | **Read** | `docs/screenshots/setup.png` and `playing.png`, retaken: the board spans the window with the pieces 26 px from each side; the settings end just above the bottom edge. |
+| `npm run build`, launch | **Pass by program; not yet checked by eye** | Bundle rebuilt; the app's window measured 514 x 860. |
+| `gleam test`, format check, copy | **Pass** | 28 passed; no format output; `diff -r` against `../Qirkat Gleam/qirkat/src`: no difference. |
+
+Left as it is, for Jonathan to say:
+
+- **While a game is being played the bottom sixth of the window is empty** (147 px of 828,
+  measured on `playing.png`). The settings fill that space on the setup screen, and the board must not jump when a
+  game starts, so the box is as tall as the setup screen throughout. The Swift app has no such
+  strip because its settings are in a Preferences window.
+- **The pieces are smaller than the Swift app's** relative to the board (radius about a
+  quarter of the spacing against a third), and the Swift board has a faint lighter square
+  behind it. Both are the Gleam view's drawing, not touched.
+- **Linux**: whether the configured 860 includes GNOME's header bar is not known. If it does
+  not, the game is 16 px short of the top and the bottom, centred.
+
+### Found while looking: the two games do not have the same board
+
+The Swift app's `Shared/BoardSetup.swift` gives a point its four diagonal neighbours only when
+`(rank + file) % 2 == 0`, which is the usual Alquerque board, and its screenshots show that
+pattern of lines. `src/qirkat/position.gleam` gives every point all eight neighbours, and
+`board_view.gleam` draws "Diagonals in every cell" to match. So the web version, and with it
+Alquerque, allows diagonal moves and jumps from the twelve points where the Swift app does
+not. Not changed: it is the game's rules, and a change belongs in `../Qirkat Gleam` first.
+The icon's excerpt of the board was drawn from the Gleam view, so the diamond joining its
+four mid-side points is not on the Swift board either.
+

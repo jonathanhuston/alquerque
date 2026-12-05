@@ -52,6 +52,11 @@ bundle format and the binary's name are set per platform in `src-tauri/tauri.mac
 - `src-tauri/`: as `tauri init` generated it, plus the per-platform configs and `app-icon.svg`
   (source of `icons/`, made with `npx tauri icon src-tauri/app-icon.svg`; delete the `android/`
   and `ios/` folders it also writes).
+- `assets/fit.css`, `assets/fit.js`: Alquerque's own layer over the page. The view draws at a
+  fixed size (a 400 px board; 644 px tall on the setup screen); these lay that box out in the
+  middle of the window and scale it to the largest size that fits, so the game fills the
+  window, is centred both ways, and the board stays put from screen to screen. Lustre's dev
+  tools serve and copy `assets/` as it is; `gleam.toml` links the two files.
 - `dev/play.mjs`: the scripted check, Playwright's WebKit.
 - `docs/`: the spec, the risk check, screenshots, the handoff.
 
@@ -106,8 +111,19 @@ or the controls breaks `dev/play.mjs`, the script is what changes.
   default, is instant.
 - **Lustre draws on the next animation frame.** A script that clicks and reads the DOM at once
   sees the old page; `dev/play.mjs` waits two frames after each click.
-- **The setup screen is the tallest**: its content ends 629 px down, so the window's minimum
-  height is 680, not Desdemona's 600.
+- **The window is 514 x 860** (minimum 300 x 515), the game's own 400 : 644 once the title bar
+  is taken off: on the Mac the configured height turned out to include the 32 px title bar, so
+  the web view is 514 x 828. Whether GNOME's header bar is counted the same way is not known;
+  if it is not, the game sits 16 px short of the top and bottom, centred.
+- **The setup screen is the tallest** (its settings end 629 px down, of 644), so while a game is
+  being played the bottom sixth of the window is empty: the board must not move between
+  screens. Moving the settings off the setup screen (the Swift app has a Preferences window)
+  would let the window take the Swift app's proportions; that is a step 2 change to the game.
+- **The Gleam game is not the Swift game's board.** Swift's `BoardSetup.swift` gives a point
+  diagonal moves only where rank + file is even, the usual Alquerque board, and draws it so.
+  `position.gleam` gives every point all eight neighbours and `board_view.gleam` draws both
+  diagonals in every cell. The icon was drawn from the Gleam board, so its small diamond of
+  lines is not on the Swift board. Reported to Jonathan on 5 December 2026; not changed.
 - **`npm run dev` needs port 1234 free**: `tauri dev` starts its own `lustre/dev start`, so stop
   `npm run web` first. Killing `tauri dev` can leave the `gleam run -m lustre/dev start` process
   (and its `beam.smp`) holding the port; kill those too.

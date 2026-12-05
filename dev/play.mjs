@@ -11,8 +11,13 @@ import { mkdirSync } from "node:fs";
 
 const URL = process.env.URL || "http://localhost:1234";
 const SHOTS = "docs/screenshots";
-const WINDOW = { width: 720, height: 860 }; // src-tauri/tauri.conf.json
-const MINIMUM = { width: 480, height: 680 }; // its minWidth and minHeight
+// The web view's size in the window of src-tauri/tauri.conf.json (514 x 860, minimum
+// 300 x 515): on the Mac the configured height includes the 32 px title bar.
+const WINDOW = { width: 514, height: 828 };
+const MINIMUM = { width: 300, height: 483 };
+// Shapes the window can be dragged to: the game must stay whole and centred in each.
+const WIDE = { width: 1100, height: 700 };
+const TALL = { width: 420, height: 900 };
 const LIGHT = "#D2B48C";
 const DARK = "#A0522D";
 
@@ -69,7 +74,14 @@ async function read() {
         bottom = Math.max(bottom, e.getBoundingClientRect().bottom);
       }
       const doc = document.documentElement;
+      const box = (e) => {
+        const r = e.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width };
+      };
       return {
+        frame: box(root),
+        board: box(board),
+        inner: { width: innerWidth, height: innerHeight },
         pieces,
         hints,
         turn,
@@ -135,17 +147,42 @@ async function humanTurn(side) {
   return { before, after: key(await read()) };
 }
 
+// assets/fit.css and fit.js: at any window size the game is whole, centred both ways, and as
+// large as fits; and the board is in the same place on every screen of the game.
+const near = (a, b, by = 1) => Math.abs(a - b) <= by;
+const boardAt = {};
 async function fits(label) {
-  for (const size of [WINDOW, MINIMUM]) {
+  for (const size of [WINDOW, MINIMUM, WIDE, TALL]) {
     await page.setViewportSize(size);
+    await settle();
     const s = await read();
+    const name = `${size.width} x ${size.height}`;
+    const f = s.frame;
     check(
-      `${label} fits ${size.width} x ${size.height} without scrolling`,
-      !s.scrolls && s.bottom <= size.height,
-      `content ends at ${s.bottom}`,
+      `${label} fits ${name} without scrolling`,
+      !s.scrolls && f.top >= -1 && f.left >= -1 && s.bottom <= size.height + 1
+        && f.right <= size.width + 1,
+      `content ends at ${s.bottom}, frame ${f.left} to ${f.right}`,
     );
+    check(
+      `${label} is centred in ${name}`,
+      near(f.left, size.width - f.right) && near(f.top, size.height - f.bottom)
+        && near(s.board.left, size.width - s.board.right),
+      `margins left ${f.left}, right ${size.width - f.right}, top ${f.top}, `
+        + `bottom ${size.height - f.bottom}`,
+    );
+    check(
+      `${label} fills ${name} one way`,
+      near(f.left, 0) || near(f.top, 0),
+      `margins left ${f.left}, top ${f.top}`,
+    );
+    const at = `${Math.round(s.board.left)},${Math.round(s.board.top)},${Math.round(s.board.width)}`;
+    boardAt[name] ??= at;
+    check(`${label}: the board is where it was, in ${name}`, boardAt[name] === at,
+      `${at}, was ${boardAt[name]}`);
   }
   await page.setViewportSize(WINDOW);
+  await settle();
 }
 
 const shot = (name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
@@ -165,6 +202,10 @@ check("no Tauri here: an ordinary browser", await page.evaluate(
   () => !("__TAURI_INTERNALS__" in window),
 ));
 await fits("setup");
+s = await read();
+check("in the window's own size the game fills it both ways",
+  near(s.frame.left, 0) && near(s.frame.top, 0) && near(s.board.width, WINDOW.width),
+  `frame at ${s.frame.left}, ${s.frame.top}; board ${s.board.width} wide`);
 await shot("setup");
 
 // 2. One player, Light, against the computer ------------------------------------------------
