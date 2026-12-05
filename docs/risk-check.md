@@ -460,7 +460,9 @@ that day. So nothing was created; `origin` was added and `main` pushed.
 
 ### The release
 
-From `c5d137c`; the tag `v0.1.0` is on `21a37a7`, which adds only `_config.yml`. Signed with the
+From the commit "Prepare for a public repository and a first release" (now `9bbb109`); the tag
+`v0.1.0` is on the next one (now `2a25eac`), which adds only `_config.yml`. Both had other
+hashes when the release was made; see the end of this section. Signed with the
 Developer ID Application identity in the keychain, passed as `APPLE_SIGNING_IDENTITY` for the
 one command; notarised with the stored `notarytool` profile. Team identifier written `<team>`.
 
@@ -484,6 +486,12 @@ sees; the window by eye in this build; anything on Linux or Windows.
 ### The handoff taken out of the repository
 
 Later the same day, at his word: `docs/handoff-2026-12-04.md` is no longer tracked and
-`.gitignore` ignores `docs/handoff-*.md`; the file stays in the folder. It is still in the
-commits before this one, and so in the public history and in the source archive of `v0.1.0`,
-unless that history is rewritten.
+`.gitignore` ignores `docs/handoff-*.md`; the file stays in the folder.
+
+Then, also at his word, it was taken out of the history: `git filter-branch` with an index
+filter removed that one file from all twelve commits that held it, and from the tag. Checked
+before pushing: no commit reachable from `main` or `v0.1.0` has the file or its text; each
+rewritten tree differs from its original by that file alone; the file on disk is untouched
+(11,270 bytes). Every commit hash changed, which is why the hashes of this repository's own
+commits given above were replaced. A bundle of the history as it was is in `release/`, which
+git ignores.
