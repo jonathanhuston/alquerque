@@ -436,3 +436,47 @@ the top-level `.gitignore` no longer lists `.gitignore`, a line that had kept bo
 out of the repository. A second build left `qirkat/.gitignore` alone (the dev tools add their
 lines only when `.lustre` is not mentioned in it) and produced the same bundle, byte for byte.
 An earlier answer of mine said both ignore files were in the repository; they were not.
+
+## Public repository and release 0.1.0: 5 December 2026
+
+Jonathan: "create a public GitHub repo for alquerque, update README accordingly, and push.
+also build Alquerque.app and create release on GitHub." Asked two things before starting, he
+chose: sign and notarise as for Desdemona, and the MIT licence.
+
+### The repository
+
+<https://github.com/jonathanhuston/alquerque> already existed: public, empty, created by him
+that day. So nothing was created; `origin` was added and `main` pushed.
+
+| Check | Result | How it was checked |
+|---|---|---|
+| Nothing private in any commit | **Pass** | `git grep` over every commit for home-directory paths, an e-mail address, the team identifier, the notary profile's name, private keys and tokens: nothing. Every commit's author address is GitHub's no-reply one. |
+| What a reader will find that is about him | **Noted** | The documents say he has a ThinkPad with Fedora, name his private Swift repository (`jonathanhuston/qirkat`) and, in the handoff, call Qirkat Gleam private, which it no longer is. Left as written. |
+| Licence | **Added** | `LICENSE`, the MIT text of Qirkat Gleam. |
+| README | **Rewritten** | For readers who are not him: what the game is, where to get it, the rules, building from source, Fedora (still marked not tried), how a release is made. |
+| `_config.yml` | **His** | A one-line file (`theme: jekyll-theme-hacker`) appeared in the folder during the build; committed as it was, in its own commit. |
+| Minimum macOS | **13.0** | Tauri's default of 10.13 would not run the page: the bundle uses `Object.hasOwn`, `??=` and private class fields. Nothing older than this Mac's system was tried. |
+| Before the push | **Pass** | `gleam test` 58 passed; format clean; `dev/play.mjs` 103 of 103 against the `dist/` of the signed build. |
+
+### The release
+
+From `c5d137c`; the tag `v0.1.0` is on `21a37a7`, which adds only `_config.yml`. Signed with the
+Developer ID Application identity in the keychain, passed as `APPLE_SIGNING_IDENTITY` for the
+one command; notarised with the stored `notarytool` profile. Team identifier written `<team>`.
+
+| Step | Result | How it was checked |
+|---|---|---|
+| Signed build | **Pass** | `PATH="/usr/bin:$PATH" APPLE_SIGNING_IDENTITY="$ID" npm run build`: `Alquerque.app (10.01 MiB)`; Tauri's `Warn skipping app notarization ...`. No keychain prompt held it up. |
+| `codesign` | **Pass** | `--verify --deep --strict -v`: valid, satisfies its Designated Requirement. `-d --verbose=2`: `Identifier=com.jonathanhuston.alquerque`, `flags=0x10000(runtime)`, `Authority=Developer ID Application: Jonathan Huston (<team>)`, a `Timestamp`. `LSMinimumSystemVersion = 13.0`; `lipo -archs`: `arm64`. `spctl` before notarising: `rejected`, `Unnotarized Developer ID`. |
+| Notarise the app | **Accepted** | `ditto -c -k --keepParent` (3.0 MB), `xcrun notarytool submit ... --wait`: `status: Accepted`. |
+| Staple the app | **Pass** | "The staple and validate action worked!"; `spctl -a -vv`: `accepted`, `source=Notarized Developer ID`. |
+| Disk image | **Pass** | Stapled app copied with `ditto` beside a link to `/Applications`; `hdiutil create -volname Alquerque ... -format UDZO`; `codesign --sign ... --timestamp`; `codesign --verify -v`: valid. |
+| Notarise and staple the image | **Accepted** | `status: Accepted`; `stapler staple` and `stapler validate` worked; `spctl -a -t open --context context:primary-signature -vv`: `accepted`, `Notarized Developer ID`. |
+| The app inside the image | **Pass** | Mounted read-only: `Alquerque.app` and `Applications -> /Applications`; `spctl` on the app inside: `accepted`, `Notarized Developer ID`; `stapler validate` and `codesign --verify --deep --strict` pass. |
+| Launch | **Pass by program; not checked by eye** | The stapled app opened and `pgrep` found it. |
+| Published | **Pass** | `gh release create v0.1.0`: <https://github.com/jonathanhuston/alquerque/releases/tag/v0.1.0>, not a draft, one asset, `Alquerque-0.1.0.dmg`, 3,377,433 bytes. Downloaded back with `gh release download`: the same SHA-256 as the local file (`9d57b7b5...5d219c`). |
+
+The image and its notes are in `release/`, which git ignores.
+
+Not checked: opening the image on a second Mac, which is the only way to see what a downloader
+sees; the window by eye in this build; anything on Linux or Windows.

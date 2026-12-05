@@ -11,6 +11,8 @@ original handoff is `docs/handoff-2026-12-04.md`.
 
 ## Where things stand
 
+- **Released:** 0.1.0 for the Mac, signed and notarised, on 5 December 2026
+  (<https://github.com/jonathanhuston/alquerque/releases/tag/v0.1.0>).
 - **Step 1, wrap what exists: done on the Mac** (4 December 2026). Not yet done: the trial on
   the ThinkPad (toolchain, `gleam test`, `npx tauri dev`, the RPM, installed). The commands are
   in the README; record the trial in `docs/risk-check.md` as Desdemona's does.
