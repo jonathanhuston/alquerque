@@ -344,7 +344,8 @@ Two places where the Swift app's rules still differ, neither copied, both for Jo
   is captured, and a jump does not write the entry of the point landed on, so a piece that
   jumps onto a point where a captured piece once stood inherits that piece's bar. That reads
   as an oversight, and here the bar goes with the piece that earned it
-  (`a_captured_piece_takes_its_bar_with_it_test`).
+  (`a_captured_piece_takes_its_bar_with_it_test`). *(Superseded: fixed in the Swift source
+  later the same day; see "The Swift app's oversight fixed" at the end.)*
 
 ### In Alquerque
 
@@ -398,6 +399,9 @@ README gives the draw under Playing and says the tally counts draws.
 | `npm run build`, launch | **Pass by program; not yet checked by eye** | Bundle rebuilt and launched. |
 
 ### The note in the Swift app's folder
+
+*(Superseded: the oversight has since been fixed and the note is no longer in that folder;
+see "The Swift app's oversight fixed" at the end.)*
 
 `../Qirkat/KNOWN-ISSUES.md`, a new file at the root of the Swift repository, outside `Docs/`
 (which is the app's published documentation). Not committed there: that repository is his.
@@ -590,3 +594,17 @@ notes and the README now give the Fedora install.
    Whether there is a black band above and below the game (the open question about GNOME's
    header bar and the 860 px), and how the fonts and the board look under WebKitGTK.
 3. **A game** against the computer, and a no-player game at a high strength.
+
+## The Swift app's oversight fixed: 5 December 2026
+
+Jonathan: "bug in swift qirkat has been fixed". Looked at in `../Qirkat`, read only:
+
+| Check | Result | How it was checked |
+|---|---|---|
+| The fix | **In the source** | One commit on its `main`, "jumping bug fix", level with its remote: one line added to `Shared/BoardState.swift`, clearing the captured point's entry in `makeMove` straight after the piece is removed. It is the line the note had suggested. |
+| The reproduction | **Now gives the right answer** | The same driver as before, compiled against the three Swift files as they are now: the piece that jumps onto (2,2) is offered (1,1) (1,2) (1,3) (2,1) (2,3), the same five steps as the position set down with no history. Before the fix it was offered four. |
+| The note | **Gone** | `KNOWN-ISSUES.md` is no longer in that folder. |
+
+So the two games now agree on this too, and no difference between their rules is known. Not
+known here: whether a build of the app with the fix has been released; the app itself was not
+built or run. Nothing changes in Alquerque or Qirkat Gleam, which never had the behaviour.

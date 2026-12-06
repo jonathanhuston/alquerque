@@ -149,12 +149,14 @@ or the controls breaks `dev/play.mjs`, the script is what changes.
   still move, and the game is a draw if neither can (since `4873969`, as in the Swift app;
   `game.result_when_stuck`, `test/draw_test.gleam`). A side with no pieces has lost either
   way. The tally's third counter counts the draws.
-- **One difference from the Swift app's rules remains, on purpose**: the Swift app's table of
-  last positions keeps a captured piece's entry, so a piece that later jumps onto that point
-  inherits its bar. Here the bar goes with the piece. The Swift side of it is written up in
-  `../Qirkat/KNOWN-ISSUES.md`.
+- **No known difference from the Swift app's rules remains.** The last one was on the Swift
+  side: its table of last positions kept a captured piece's entry, so a piece that later
+  jumped onto that point inherited its bar. That was fixed in the Swift source on 5 December
+  2026 by clearing the entry when a piece is captured, which is how this game has behaved
+  since it took the rule (the bar goes with the piece). Whether a build of the app with the
+  fix has been released is not known here.
 - **`../Qirkat` is the Swift app's repository**, there since 5 December 2026. Read it freely;
-  change nothing in it unless Jonathan asks (so far: that one note, at his request).
+  change nothing in it unless Jonathan asks.
 - **`npm run dev` needs port 1234 free**: `tauri dev` starts its own `lustre/dev start`, so stop
   `npm run web` first. Killing `tauri dev` can leave the `gleam run -m lustre/dev start` process
   (and its `beam.smp`) holding the port; kill those too.
