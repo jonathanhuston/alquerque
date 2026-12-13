@@ -655,7 +655,12 @@ route the README gave as untried.
   synced between machines, and the dev tools keep one Bun per platform, so the other machine's
   does no harm.
 
-### Not published
+### Published
 
-The aarch64 RPM is on this machine only. The release still has the Mac image and the x86_64
-RPM, and the README says that an ARM machine builds from source.
+Not at first; then, at Jonathan's word the same day ("add the aarch64 rpm to the release"),
+the RPM was added to release 0.1.0 as `Alquerque-0.1.0-1.aarch64.rpm` (3,247,688 bytes,
+SHA-256 `be16cce2ea70bb4c62fb949658be820010a00195de28038dbbef954df43f8002`, which GitHub's
+own digest of the upload matches). It is the package built and installed above, from the
+source at `b525232`, the commit that carries the licence and homepage the x86_64 RPM was
+rebuilt with.
+The release notes and the README now give both packages.

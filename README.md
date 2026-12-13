@@ -10,13 +10,13 @@ The full game is the [Qirkat app](https://apps.apple.com/us/app/qirkat/id1552978
 
 **On a Mac**, download the disk image from the [latest release](https://github.com/jonathanhuston/alquerque/releases/latest), open it, and drag Alquerque to your Applications folder. It needs an Apple-silicon Mac with macOS 13 or later, and it opens without a security warning, since the app is signed and notarised.
 
-**On Fedora**, download the RPM from the [latest release](https://github.com/jonathanhuston/alquerque/releases/latest) and install it:
+**On Fedora**, download the RPM for your machine from the [latest release](https://github.com/jonathanhuston/alquerque/releases/latest), `x86_64` or, for an ARM machine such as a Mac running Fedora Asahi Remix, `aarch64`, and install it:
 
 ```sh
 sudo dnf install ./Alquerque-0.1.0-1.x86_64.rpm
 ```
 
-Alquerque then appears among the desktop's applications, with its icon; `sudo dnf remove alquerque` takes it away again. It needs an x86_64 machine (on an ARM one, such as a Mac running Fedora Asahi Remix, build it from source, as below), and `dnf` brings in the two libraries it uses (GTK 3 and WebKitGTK 4.1) if they are not there. The package was built and tried on Fedora 45 with GNOME, on Wayland; it is not signed, so `dnf` says that it skipped the OpenPGP check. Other distributions that use RPMs are untried, and for anything else the route is to build from source, as below.
+Alquerque then appears among the desktop's applications, with its icon; `sudo dnf remove alquerque` takes it away again. `dnf` brings in the two libraries it uses (GTK 3 and WebKitGTK 4.1) if they are not there. The x86_64 package was built and tried on Fedora 45 with GNOME, the aarch64 one on Fedora Asahi Remix 45 with KDE Plasma, both on Wayland; neither is signed, so `dnf` says that it skipped the OpenPGP check. Other distributions that use RPMs are untried, and for anything else the route is to build from source, as below.
 
 **On Windows** there is no package to download yet: build it from source, as below. The configuration for a Windows installer is in place, but it has not been built or tried so far.
 
@@ -133,8 +133,7 @@ sudo dnf install src-tauri/target/release/bundle/rpm/*.rpm
 
 `npm ci` rather than `npm install`, because Fedora's npm 10 rewrites `package-lock.json`
 (written by npm 11) when it installs. The RPM is made by Tauri itself, so `rpm-build` is not
-needed. It is named for the machine's architecture (`Alquerque-0.1.0-1.aarch64.rpm` on ARM),
-and only the x86_64 one is published. To keep Alquerque in GNOME's dash, right-click its icon there while it runs and
+needed. It is named for the machine's architecture (`Alquerque-0.1.0-1.aarch64.rpm` on ARM). To keep Alquerque in GNOME's dash, right-click its icon there while it runs and
 choose Pin to Dash.
 
 If the window is blank or flickers, see <https://v2.tauri.app/develop/debug/linux-graphics/>.
@@ -197,7 +196,7 @@ The dmg is made by hand because Tauri's own dmg step builds the app again and wo
 
 ### Linux
 
-`npm run build` on Fedora makes the RPM as it is published; nothing is signed. It is copied to `release/` and added to the release:
+`npm run build` on Fedora makes the RPM as it is published; nothing is signed. It is copied to `release/` and added to the release, once on an x86_64 machine and once, with `aarch64` in the name, on an ARM one:
 
 ```sh
 cp src-tauri/target/release/bundle/rpm/Alquerque-0.1.0-1.x86_64.rpm release/

@@ -13,7 +13,8 @@ ignores it, and it is not in the public repository.
 ## Where things stand
 
 - **Released:** 0.1.0 on 5 December 2026: a disk image for the Mac, signed and notarised, and
-  an RPM for Fedora, unsigned, added to the same release later that day
+  an RPM for Fedora (x86_64), unsigned, added to the same release later that day; an aarch64
+  RPM was added on 13 December 2026
   (<https://github.com/jonathanhuston/alquerque/releases/tag/v0.1.0>).
 - **Step 1, wrap what exists: done** on the Mac (4 December 2026) and on the ThinkPad
   (5 December 2026: toolchain, tests, `npm run dev`, the RPM, installed and pinned to the
@@ -21,8 +22,8 @@ ignores it, and it is not in the public repository.
   look at the window there.
 - **Also built and installed on the Mac mini under Fedora Asahi Remix 45** (aarch64, KDE
   Plasma; 13 December 2026), from source, since the published RPM is x86_64. Jonathan: "works
-  like a charm". The record is "Second Linux trial" in the risk check. The aarch64 RPM is not
-  published.
+  like a charm". The record is "Second Linux trial" in the risk check. That build is the
+  aarch64 RPM in the release.
 - **Step 2 has not started and must not start unasked:** ask Jonathan which of the Swift app's
   features he wants (settings, Stories and Help, a menu, saving between launches; the list is in
   the handoff). It gets the full treatment: brainstorm, spec, plan, then code. The Swift source
