@@ -6,7 +6,8 @@ Gleam 1.19.2 on Erlang/OTP 29 (the original's CI uses Gleam 1.14.0 on OTP 28), r
 1.2.22 into `.lustre/`), `@tauri-apps/cli` and the `tauri` crate 2.13.0, `tauri-build` 2.8.0,
 Playwright 1.65.2 with its WebKit.
 
-Everything here was done on the Mac, except the Linux trial at the end. Nothing has been run on Windows.
+Everything here was done on the Mac, except the two Linux trials near the end (the ThinkPad,
+and the Mac mini under Fedora Asahi Remix). Nothing has been run on Windows.
 
 ## Results
 
@@ -545,7 +546,8 @@ rest of its list), Rust 1.100.1 through rustup, Node 22.23.1 and npm 10.9.8 from
 Missing: Gleam, Erlang and rebar3. `dnf` has `erlang` (27.3) but no `rebar3` and no `gleam`,
 and the session could not use `sudo`, so all three came from Homebrew, which was already
 installed: `brew install gleam` brought Gleam 1.19.2, Erlang/OTP 29.1.3 and rebar3 3.28.0.
-The route through `dnf` and the two downloads, which the README also gives, was not tried.
+The route through `dnf` and the two downloads, which the README also gives, was not tried
+there; it was taken on 13 December (see "Second Linux trial").
 
 ### Results
 
@@ -608,3 +610,52 @@ Jonathan: "bug in swift qirkat has been fixed". Looked at in `../Qirkat`, read o
 So the two games now agree on this too, and no difference between their rules is known. Not
 known here: whether a build of the app with the fix has been released; the app itself was not
 built or run. Nothing changes in Alquerque or Qirkat Gleam, which never had the behaviour.
+
+## Second Linux trial: Fedora Asahi Remix, aarch64, 13 December 2026
+
+Jonathan: "download the necessary dependencies and install alquerque". On the Mac mini under
+Fedora Asahi Remix 45 (aarch64, a kernel with 16 KiB pages, KDE Plasma 6.8 on Wayland), in the
+working folder at `b525232`, by a Claude session there. The published RPM is x86_64, so the
+app was built from source. Nothing in the game or the shell changed.
+
+### The toolchain
+
+Only Node 22.23.4 and npm 10.9.9 were there. No Homebrew, and none was installed: this is the
+route the README gave as untried.
+
+- **From `dnf`, by Jonathan** (the session could not use `sudo`): Tauri's list
+  (`webkit2gtk4.1-devel` 2.54.3 and the rest), the `c-development` group (GCC 16.2.1),
+  `erlang` (OTP 27.3.4.20) and `rust` with `cargo` (1.100.0) in place of rustup.
+- **Downloaded into `~/.local/bin`**, which is on the `PATH`: Gleam 1.19.2
+  (`gleam-v1.19.2-aarch64-unknown-linux-musl.tar.gz`, its SHA-256 checked against the
+  release's `.sha256` file) and rebar3 3.28.1 (the one file from its release).
+
+### Results
+
+| Check | Result | What was seen |
+|---|---|---|
+| `npm ci` | **Pass** | `package-lock.json` untouched. |
+| `npm test` | **Pass** | `58 passed, no failures`, on OTP 27; `gleam format --check src test` clean. |
+| `npm run build` | **Pass** | The dev tools fetched Bun 1.2.22 for aarch64 and built `dist/`: Bun runs on the 16 KiB-page kernel. Rust `Finished release profile ... in 1m 13s`; `Bundling Alquerque-0.1.0-1.aarch64.rpm`, 3.10 MiB (3,247,688 bytes, SHA-256 `be16cce2ea70bb4c62fb949658be820010a00195de28038dbbef954df43f8002`). The bundler downloaded `libgsttauriasset-aarch64.so` itself. |
+| The RPM | **Pass** | `rpm -qpl`: the same files as the x86_64 one. Architecture `aarch64`, licence `MIT`, the homepage; it requires `libgtk-3.so.0` and `libwebkit2gtk-4.1.so.0`. |
+| What the binary links | **Pass** | `ldd`: nothing missing. |
+| Launch, by program | **Pass** | The built binary ran for six seconds, until it was stopped, with nothing on standard error. |
+| Installed | **Pass** | `sudo dnf install` of the RPM by Jonathan. `rpm -q alquerque`: `alquerque-0.1.0-1.aarch64`. |
+| By eye | **Pass, in Jonathan's words** | "works like a charm". What he looked at was not said; the list at the end of the first trial (the icon, the bands above and below the game, the fonts) has not been gone through here, and this desktop is KDE, not GNOME. |
+| `npm run dev`, `npm run play` | **Not run** | |
+
+`src-tauri/target/` came to 1.3 GB with the release build alone.
+
+### Found on the way
+
+- **The machine had no Git identity and no GitHub sign-in.** Jonathan signed in with
+  `gh auth login`; `user.name` and `user.email` were then set globally, at his word, to the
+  name and the GitHub noreply address of the earlier commits.
+- **`.lustre/` held `bin/bun-linux-x64`** beside the new `bun-linux-aarch64`: the folder is
+  synced between machines, and the dev tools keep one Bun per platform, so the other machine's
+  does no harm.
+
+### Not published
+
+The aarch64 RPM is on this machine only. The release still has the Mac image and the x86_64
+RPM, and the README says that an ARM machine builds from source.

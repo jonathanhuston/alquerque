@@ -19,6 +19,10 @@ ignores it, and it is not in the public repository.
   (5 December 2026: toolchain, tests, `npm run dev`, the RPM, installed and pinned to the
   dash). The record is "Linux trial" in `docs/risk-check.md`; what is left is for Jonathan to
   look at the window there.
+- **Also built and installed on the Mac mini under Fedora Asahi Remix 45** (aarch64, KDE
+  Plasma; 13 December 2026), from source, since the published RPM is x86_64. Jonathan: "works
+  like a charm". The record is "Second Linux trial" in the risk check. The aarch64 RPM is not
+  published.
 - **Step 2 has not started and must not start unasked:** ask Jonathan which of the Swift app's
   features he wants (settings, Stories and Help, a menu, saving between launches; the list is in
   the handoff). It gets the full treatment: brainstorm, spec, plan, then code. The Swift source
@@ -181,6 +185,12 @@ or the controls breaks `dev/play.mjs`, the script is what changes.
   writes to a file of its own. For the desktop use `/usr/bin/gsettings`. The built binary
   links the system's libraries only (`ldd` shows nothing from Homebrew); check that again if
   the build ever picks up Homebrew's `pkg-config`.
+- **On the Mac mini under Fedora Asahi Remix there is no Homebrew**: Erlang (OTP 27), Rust and
+  Cargo (1.100) and Tauri's libraries come from `dnf`, and Gleam (the aarch64 musl executable)
+  and rebar3 are single files in `~/.local/bin`, to be replaced by hand when a newer one is
+  wanted. The kernel has 16 KiB pages; Lustre's Bun and WebKitGTK both run on it. The desktop
+  is KDE Plasma, not GNOME. `sudo` asks for a password, so anything needing root is Jonathan's
+  to run. `npm run build` there makes `Alquerque-0.1.0-1.aarch64.rpm`.
 - **Fedora's npm 10 rewrites `package-lock.json`** on `npm install` (it drops the `libc`
   fields npm 11 wrote). Use `npm ci` there, or `git checkout package-lock.json` after.
 - **Under `npm run dev` the binary is `target/debug/app`**, on every platform; only the
