@@ -16,7 +16,7 @@ The full game is the [Qirkat app](https://apps.apple.com/us/app/qirkat/id1552978
 sudo dnf install ./Alquerque-0.1.0-1.x86_64.rpm
 ```
 
-Alquerque then appears among the desktop's applications, with its icon; `sudo dnf remove alquerque` takes it away again. It needs an x86_64 machine, and `dnf` brings in the two libraries it uses (GTK 3 and WebKitGTK 4.1) if they are not there. The package was built and tried on Fedora 45 with GNOME, on Wayland; it is not signed, so `dnf` says that it skipped the OpenPGP check. Other distributions that use RPMs are untried, and for anything else the route is to build from source, as below.
+Alquerque then appears among the desktop's applications, with its icon; `sudo dnf remove alquerque` takes it away again. It needs an x86_64 machine (on an ARM one, such as a Mac running Fedora Asahi Remix, build it from source, as below), and `dnf` brings in the two libraries it uses (GTK 3 and WebKitGTK 4.1) if they are not there. The package was built and tried on Fedora 45 with GNOME, on Wayland; it is not signed, so `dnf` says that it skipped the OpenPGP check. Other distributions that use RPMs are untried, and for anything else the route is to build from source, as below.
 
 **On Windows** there is no package to download yet: build it from source, as below. The configuration for a Windows installer is in place, but it has not been built or tried so far.
 
@@ -84,8 +84,10 @@ has to be built on that platform.
 
 ### On Fedora
 
-Tried on Fedora 45 (GNOME, Wayland) on 5 December 2026; the record is in
-[docs/risk-check.md](docs/risk-check.md). Tauri's libraries, from its page for Fedora:
+Tried on Fedora 45 (GNOME, Wayland) on 5 December 2026, on an x86_64 machine; the record is
+in [docs/risk-check.md](docs/risk-check.md). Built and installed again on 13 December 2026 on
+Fedora Asahi Remix 45 (aarch64, an Apple-silicon Mac), with everything but Gleam and rebar3
+from Fedora's own packages. Tauri's libraries, from its page for Fedora:
 
 ```sh
 sudo dnf check-update
@@ -94,7 +96,8 @@ sudo dnf install webkit2gtk4.1-devel openssl-devel curl wget file \
 sudo dnf group install "c-development"
 ```
 
-Rust through rustup (<https://www.rust-lang.org/tools/install>), then Node:
+Rust through rustup (<https://www.rust-lang.org/tools/install>), or Fedora's own
+(`sudo dnf install rust cargo`; 1.100 on the Asahi machine), then Node:
 
 ```sh
 sudo dnf install nodejs npm
@@ -108,11 +111,13 @@ Fedora has no package for Gleam or for rebar3. The trial took Gleam, Erlang and 
 brew install gleam
 ```
 
-The other route, not tried here, is Fedora's own Erlang (`sudo dnf install erlang`; check its
-version against <https://gleam.run/documentation/compatibility-reference/>), the `rebar3`
-file from <https://github.com/erlang/rebar3/releases> made executable on your `PATH`, and
-Gleam's precompiled executable (`gleam-v…-x86_64-unknown-linux-musl.tar.gz`) from
-<https://github.com/gleam-lang/gleam/releases>, unpacked onto your `PATH`.
+The other route, the one taken on the Asahi machine, needs no Homebrew: Fedora's own Erlang
+(`sudo dnf install erlang`, OTP 27 there; check its version against
+<https://gleam.run/documentation/compatibility-reference/>), the `rebar3` file from
+<https://github.com/erlang/rebar3/releases> (3.28.1) made executable on your `PATH`, and
+Gleam's precompiled executable (`gleam-v…-x86_64-unknown-linux-musl.tar.gz`, or
+`…-aarch64-…` on ARM; 1.19.2) from <https://github.com/gleam-lang/gleam/releases>, unpacked
+onto your `PATH`. `~/.local/bin` serves for both.
 
 Then:
 
@@ -128,7 +133,8 @@ sudo dnf install src-tauri/target/release/bundle/rpm/*.rpm
 
 `npm ci` rather than `npm install`, because Fedora's npm 10 rewrites `package-lock.json`
 (written by npm 11) when it installs. The RPM is made by Tauri itself, so `rpm-build` is not
-needed. To keep Alquerque in GNOME's dash, right-click its icon there while it runs and
+needed. It is named for the machine's architecture (`Alquerque-0.1.0-1.aarch64.rpm` on ARM),
+and only the x86_64 one is published. To keep Alquerque in GNOME's dash, right-click its icon there while it runs and
 choose Pin to Dash.
 
 If the window is blank or flickers, see <https://v2.tauri.app/develop/debug/linux-graphics/>.
