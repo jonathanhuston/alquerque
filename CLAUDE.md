@@ -132,7 +132,8 @@ or the controls breaks `dev/play.mjs`, the script is what changes.
 - **The window is 514 x 860** (minimum 300 x 515), the game's own 400 : 644 once the title bar
   is taken off: on the Mac the configured height turned out to include the 32 px title bar, so
   the web view is 514 x 828. Whether GNOME's header bar is counted the same way is not known;
-  if it is not, the game sits 16 px short of the top and bottom, centred.
+  if it is not, the game sits 16 px short of the top and bottom, centred. Under KDE Plasma on
+  the Asahi machine Jonathan saw no band above or below the game (13 December 2026).
 - **The setup screen is the tallest** (its settings end 629 px down, of 644), so while a game is
   being played the bottom sixth of the window is empty: the board must not move between
   screens. Moving the settings off the setup screen (the Swift app has a Preferences window)

@@ -641,7 +641,7 @@ route the README gave as untried.
 | What the binary links | **Pass** | `ldd`: nothing missing. |
 | Launch, by program | **Pass** | The built binary ran for six seconds, until it was stopped, with nothing on standard error. |
 | Installed | **Pass** | `sudo dnf install` of the RPM by Jonathan. `rpm -q alquerque`: `alquerque-0.1.0-1.aarch64`. |
-| By eye | **Pass, in Jonathan's words** | "works like a charm", and later the same day, asked about the list at the end of the first trial (the icon, the window, a game): "alquerque's checks pass too". This desktop is KDE, not GNOME. Whether there is a band above and below the game was not said. |
+| By eye | **Pass, in Jonathan's words** | "works like a charm", and later the same day, asked about the list at the end of the first trial (the icon, the window, a game): "alquerque's checks pass too". This desktop is KDE, not GNOME. Asked whether there is a band above and below the game: "no band". |
 | `npm run dev`, `npm run play` | **Not run** | |
 
 `src-tauri/target/` came to 1.3 GB with the release build alone.
